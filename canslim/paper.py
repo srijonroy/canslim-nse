@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS paper_trades(
   symbol TEXT, signal_date TEXT, entry_date TEXT, entry REAL, shares REAL, exit_signal_date TEXT, exit_date TEXT,
   exit REAL, ret REAL, why TEXT, status TEXT);
 CREATE TABLE IF NOT EXISTS paper_equity(
-  date TEXT PRIMARY KEY, equity REAL, cash REAL, invested REAL, n_pos INTEGER, market TEXT, nifty500 REAL);
+  date TEXT PRIMARY KEY, equity REAL, cash REAL, invested REAL, n_pos INTEGER, market TEXT, nifty500 REAL, nifty50 REAL);
 CREATE TABLE IF NOT EXISTS paper_pending(signal_date TEXT, symbol TEXT, side TEXT, reason TEXT);
 CREATE TABLE IF NOT EXISTS watching(
   symbol TEXT, source TEXT, left_date TEXT, left_price REAL, close REAL, since_left REAL, rs REAL,
@@ -67,10 +67,14 @@ def run(c=None) -> dict:
     own = c is None
     c = c or db.connect()
     c.executescript(SCHEMA)
+    if "nifty50" not in [r[1] for r in c.execute("PRAGMA table_info(paper_equity)")]:
+        c.execute("ALTER TABLE paper_equity ADD COLUMN nifty50 REAL")
     dates = [r[0] for r in c.execute("SELECT DISTINCT date FROM snapshot ORDER BY date")]
     market = dict(c.execute("SELECT date, state FROM market"))
     n500 = pd.read_parquet(PRICES / "NSE_NIFTY500-INDEX.parquet")["close"]
     n500.index = pd.to_datetime(n500.index)
+    n50 = pd.read_parquet(PRICES / "NSE_NIFTY50-INDEX.parquet")["close"]
+    n50.index = pd.to_datetime(n50.index)
     cash, pos, trades, eq = CAPITAL, {}, [], []
     pend_buy, pend_sell, prev = [], {}, None
     for d in dates:
@@ -101,7 +105,8 @@ def run(c=None) -> dict:
         inv = sum(h["shares"] * close_on(s, d) for s, h in pos.items())
         st = market.get(d, "?")
         eq.append({"date": d, "equity": cash + inv, "cash": cash, "invested": inv, "n_pos": len(pos), "market": st,
-                   "nifty500": float(n500.loc[:pd.Timestamp(d)].iloc[-1])})
+                   "nifty500": float(n500.loc[:pd.Timestamp(d)].iloc[-1]),
+                   "nifty50": float(n50.loc[:pd.Timestamp(d)].iloc[-1])})
         # 3) signals at the close
         snap = pd.read_sql_query("SELECT symbol, sys_rank, n_fail, industry, rs FROM snapshot WHERE date=?",
                                  c, params=[d]).set_index("symbol")

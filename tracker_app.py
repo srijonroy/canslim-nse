@@ -672,15 +672,17 @@ elif page == "Paper portfolio":
         st.info("No paper history yet. It's built by the daily run (or press Rebuild now).")
         st.stop()
     e0, e1 = E.iloc[0], E.iloc[-1]
-    a, b, c_, d_ = st.columns(4)
+    has50 = "nifty50" in E.columns and E.nifty50.notna().all()
+    a, b, b2, c_, d_ = st.columns(5)
     a.metric("Equity", f"Rs {e1.equity:,.0f}", pct(e1.equity / paper.CAPITAL - 1))
     b.metric("Nifty 500 same period", pct(e1.nifty500 / e0.nifty500 - 1))
+    b2.metric("Nifty 50 same period", pct(e1.nifty50 / e0.nifty50 - 1) if has50 else "n/a")
     c_.metric("Positions", int(e1.n_pos))
     d_.metric("Market", e1.market)
     st.caption(f"Since {e0.date}.")
-    ch = E.set_index("date")[["equity", "nifty500"]]
+    ch = E.set_index("date")[["equity", "nifty500"] + (["nifty50"] if has50 else [])]
     ch = ch / ch.iloc[0] * 100
-    st.line_chart(ch.rename(columns={"equity": "Paper portfolio", "nifty500": "Nifty 500"}))
+    st.line_chart(ch.rename(columns={"equity": "Paper portfolio", "nifty500": "Nifty 500", "nifty50": "Nifty 50"}))
     pend = q("SELECT * FROM paper_pending")
     if len(pend):
         st.subheader("Signals for the next open")
