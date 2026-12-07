@@ -1,4 +1,6 @@
-"""Backtest the other frameworks (canslim/frameworks.py) next to CAN SLIM, 2016-2026, weekly, 0.3% cost per side.
+"""Backtest the other frameworks (canslim/frameworks.py) next to CAN SLIM, 2016-2026, 0.3% cost per side.
+Daily checks since 2026-12-08 (tune.Lab(daily=True)); each framework is run selling at the first failing day and
+after 3 failing days in a row (as the live CAN SLIM system). Before 2026-12-08 this ran weekly.
 
 Portfolio settings fixed before running (no tuning):
   value / quality styles (coffee, magic, qglp, garp, graham): 20 stocks, keep while ranked within 60,
@@ -14,6 +16,7 @@ with all data. If they differ, the code is using the future.
 usage: python -m canslim.fwtest   (writes data/tune/frameworks/)
 """
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -55,14 +58,14 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     pd.set_option("display.width", 250)
     log("loading data ...")
-    lab = tune.Lab()
+    lab = tune.Lab(daily=True)
     dates = lab.U.index[lab.U.index >= "2015-06-01"]
     loaded = fw.load()
-    log(f"  fundamentals for {len(loaded[0])} stocks; computing scores on {len(dates)} weeks ...")
+    log(f"  fundamentals for {len(loaded[0])} stocks; computing scores on {len(dates)} trading days ...")
     res = fw.compute(lab.P, lab.U, lab.S["rs_ibd"], dates, loaded=loaded)
     for k, r in res.items():
         n = r["score"].loc["2016":].notna().sum(axis=1)
-        log(f"  {k:<10} stocks passing per week: median {n.median():.0f}, min {n.min():.0f}, max {n.max():.0f}")
+        log(f"  {k:<10} stocks passing per day: median {n.median():.0f}, min {n.min():.0f}, max {n.max():.0f}")
 
     T, bad = lookahead_check(lab, loaded, dates)
     log(f"\nlook-ahead check on {T.date()}: stocks whose score changes when future data is removed: {bad}")
@@ -70,7 +73,8 @@ def main():
     final = json.loads((tune.OUT / "final.json").read_text())
     runs = {"CAN SLIM (current)": (tune.book_score(lab.S, lab.U, lab.has_f, final["rules"]), pf.Config(**final["cfg"]), None)}
     for k, r in res.items():
-        runs[fw.RULES[k][0]] = (r["score"], CFG[k], r["entry"])
+        runs[fw.RULES[k][0]] = (r["score"], replace(CFG[k], sell_confirm=3), r["entry"])
+        runs[fw.RULES[k][0] + " (sell at first failing day)"] = (r["score"], CFG[k], r["entry"])
     period = ("2016-01-01", None)
     rows, eq = [], {}
     for name, (sc, cfg, entry) in runs.items():
@@ -103,7 +107,7 @@ def main():
     (OUT / "summary.json").write_text(json.dumps(summary, indent=1))
     cols = ["CAGR %", "Sharpe", "maxDD %", "avg invested %", "CAGR 2016-19", "CAGR 2020-22", "CAGR 2023-26",
             "trades/yr", "corr with CAN SLIM"]
-    log("\n=== 2016-2026, weekly, 0.3% cost per side\n" + t[cols].to_string())
+    log("\n=== 2016-2026, daily checks, 0.3% cost per side\n" + t[cols].to_string())
 
 
 if __name__ == "__main__":

@@ -158,8 +158,10 @@ def breakout_mask(ctx, lenient=False) -> pd.DataFrame:
     key = "ML" if lenient else "M"
     if key in _C:
         return _C[key]
-    f = OUT / ("breakout_mask_lenient.parquet" if lenient else "breakout_mask.parquet")
-    if f.exists() and f.stat().st_mtime > (ROOT / "data" / "cache" / "build.pkl").stat().st_mtime:
+    daily = getattr(ctx.lab, "daily", False)          # daily build (2026-12-08): its own cached mask
+    f = OUT / (("breakout_mask_lenient" if lenient else "breakout_mask") + ("_daily" if daily else "") + ".parquet")
+    built = ROOT / "data" / "cache" / ("build_daily.pkl" if daily else "build.pkl")
+    if f.exists() and f.stat().st_mtime > built.stat().st_mtime:
         _C[key] = pd.read_parquet(f)
         return _C[key]
     cand = ctx.score.notna() | strict_pool(ctx).notna() | pool(ctx, eps=True).notna() \

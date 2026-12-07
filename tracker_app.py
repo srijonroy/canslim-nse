@@ -558,7 +558,7 @@ elif page == "Other frameworks":
     summ = json.loads(sj.read_text()) if sj.exists() else None
     if summ:
         bt = pd.DataFrame(summ["results"]).set_index("framework")
-        st.subheader("Backtest 2016–2026 (weekly, 0.3% cost per side)")
+        st.subheader("Backtest 2016–2026 (daily checks, 0.3% cost per side)")
         cols = [c for c in ["CAGR %", "Sharpe", "maxDD %", "avg invested %", "CAGR 2016-19", "CAGR 2020-22",
                             "CAGR 2023-26", "corr with CAN SLIM"] if c in bt]
         st.dataframe(bt[cols], use_container_width=True)
