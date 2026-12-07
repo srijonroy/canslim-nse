@@ -1,0 +1,9 @@
+period,variant,CAGR %,Sharpe,maxDD %,invested %,trades/yr,big Sharpe,Sharpe 16-19,CAGR 16-19,Sharpe 20-22,CAGR 20-22,passes bar
+2016-22,current (max 10),25.6,1.34,-21.1,44.0,39.0,0.03,1.01,18.4,1.72,35.7,False
+2023+,current (max 10),34.4,1.41,-14.2,63.0,56.0,1.63,,,,,False
+2016-22,"every qualifier, max 10% each",23.5,1.27,-20.6,42.0,46.0,0.01,0.91,16.3,1.66,33.5,False
+2023+,"every qualifier, max 10% each",29.1,1.32,-17.4,58.0,82.0,1.67,,,,,False
+2016-22,"every qualifier, max 10%, no industry limit",23.4,1.26,-20.6,42.0,46.0,0.01,0.91,16.3,1.64,33.3,False
+2023+,"every qualifier, max 10%, no industry limit",28.5,1.29,-17.9,58.0,83.0,1.67,,,,,False
+2016-22,"every qualifier, fully invested",29.4,0.94,-32.4,77.0,46.0,-0.71,0.5,18.2,1.54,45.6,False
+2023+,"every qualifier, fully invested",32.8,1.18,-23.7,70.0,82.0,1.92,,,,,False

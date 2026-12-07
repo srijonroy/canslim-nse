@@ -1,10 +1,10 @@
 # ENGINERSIN — facts we already hold
 
-_Generated 2026-11-16 18:37 by canslim.docs. Numbers in Rs crore unless stated. Source: Screener.in data in data/fundamentals._
+_Generated 2026-12-07 20:19 by canslim.docs. Numbers in Rs crore unless stated. Source: Screener.in data in data/fundamentals._
 
-**Industry:** Industrials > Construction > Civil Construction  
-**Basis:** consolidated, fetched 2026-11-14T10:48:53  
-**Snapshot:** Market Cap 17561.0, Current Price 312.0, High / Low 324.0, Stock P/E 19.6, Book Value 59.4, Dividend Yield 1.6, ROCE 30.4, ROE 23.4, Face Value 5.0
+**Industry:** Construction > Civil Construction  
+**Basis:** consolidated, fetched 2026-11-28T19:48:58  
+**Snapshot:** Market Cap 16903.0, Current Price 301.0, High / Low 324.0, Stock P/E 18.8, Book Value 59.4, Dividend Yield 1.66, ROCE 30.4, ROE 23.4, Face Value 5.0, Promoter holding 51.3, Return on equity 23.4, Change in Prom Hold 0.0, Profit Var 3Yrs 25.6, Industry PE 13.6, Return over 6months 33.8, Sales growth 3Years 5.66, CMP / FCF 98.3
 
 ## Last 8 quarters
 | | Dec 2024 | Mar 2025 | Jun 2025 | Sep 2025 | Dec 2025 | Mar 2026 | Jun 2026 | Sep 2026 |
@@ -60,8 +60,8 @@ _Promoters falling = red-flag check (Q8). FIIs+DIIs rising = institutional spons
 
 ## System status
 
-As of 2026-11-16: close 312.05, RS 91, system rank 7, industry group rank 91.0. Passes every rule.
+As of 2026-12-07: close 302.10, RS 80, system rank 10, industry group rank 89.0. Passes every rule.
 
-- On the canslim list 11 day(s), 2026-11-02 to 2026-11-16
+- On the canslim list 21 day(s), 2026-11-02 to 2026-12-07
 
-- On the earnings list 11 day(s), 2026-09-30 to 2026-11-16
+- On the earnings list 22 day(s), 2026-09-30 to 2026-12-07

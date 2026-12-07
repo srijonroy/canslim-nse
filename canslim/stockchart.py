@@ -44,9 +44,11 @@ def ohlcv(sym: str) -> pd.DataFrame:
 
 
 def series(sym: str) -> pd.DataFrame:
-    """Daily close, ema20, ema200 for the whole stored history; empty if there is no price file."""
-    c = ohlcv(sym)["close"]
-    return pd.DataFrame({"close": c, "ema20": c.ewm(span=20, adjust=False).mean(),
+    """Daily open/high/low/close, ema20, ema200 for the whole stored history; empty if there is no price file."""
+    df = ohlcv(sym)
+    c = df["close"]
+    return pd.DataFrame({"open": df.open.fillna(c), "high": df.high.fillna(c), "low": df.low.fillna(c),
+                         "close": c, "ema20": c.ewm(span=20, adjust=False).mean(),
                          "ema200": c.ewm(span=200, adjust=False).mean()})
 
 
@@ -89,7 +91,7 @@ def layers(sym: str, picks: pd.DataFrame | None = None, paper: pd.DataFrame | No
     """Everything the app's chart draws for one stock (full history; the page picks the visible window).
 
     picks: CAN SLIM list rows (date, symbol) for all scan dates; paper: paper_trades rows; holdings: holdings rows.
-    Returns t/c/e20/e200 (price), v/v50/heavy (volume), rs (price / Nifty 500, rebased), markers (signals,
+    Returns t/o/h/l/c/e20/e200 (price), v/v50/heavy (volume), rs (price / Nifty 500, rebased), markers (signals,
     results, RS-leads), lines (pivot, buy zone, your buy prices) and base (text)."""
     df = ohlcv(sym)
     if df.empty:
@@ -99,7 +101,9 @@ def layers(sym: str, picks: pd.DataFrame | None = None, paper: pd.DataFrame | No
     nifty = index_close("NIFTY500").reindex(idx).ffill()
     rs = (c / nifty)
     rs = rs / rs.dropna().iloc[0] * 100
+    o, h, lo = (df[k].fillna(c) for k in ("open", "high", "low"))
     out = {"t": [f"{d:%Y-%m-%d}" for d in idx], "c": c.round(2).tolist(),
+           "o": o.round(2).tolist(), "h": h.round(2).tolist(), "l": lo.round(2).tolist(),
            "e20": c.ewm(span=20, adjust=False).mean().round(2).tolist(),
            "e200": c.ewm(span=200, adjust=False).mean().round(2).tolist(),
            "v": v.fillna(0).astype(int).tolist(), "v50": v50.round(0).fillna(0).astype(int).tolist(),

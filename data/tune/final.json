@@ -13,7 +13,7 @@
  "cfg": {
   "n": 10,
   "keep_rank": 30,
-  "stop": null,
+  "stop": 0.08,
   "market": "no_new",
   "cost": 0.003,
   "cash_yield": 0.06,
@@ -22,9 +22,12 @@
   "profit_take": 0.0,
   "hold8": false,
   "vol_stop": 0.0,
-  "market_exit": "none"
+  "market_exit": "none",
+  "sell_confirm": 3
  },
  "entry": "none",
  "trials": 41,
- "booktest": "2026-10-02: R6 net margin improving adopted (data/tune/booktest)"
+ "booktest": "2026-10-02: R6 net margin improving adopted (data/tune/booktest)",
+ "checks": "2026-12-07: backtests use the daily build (tune.build_daily) by default, as the live scan acts daily; sell after 3 failing scans in a row (experiments/check_timing.py)",
+ "stop": "2026-12-07: 8% stop on closes adopted (user; about neutral on the daily backtest)"
 }

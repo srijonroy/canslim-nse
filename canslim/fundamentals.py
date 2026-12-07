@@ -9,6 +9,7 @@ usage: python -m canslim.fundamentals [--max-age-days 7] [--limit N] [SYMBOL ...
 import argparse
 import io
 import json
+import re
 import time
 from datetime import datetime
 from pathlib import Path
@@ -91,7 +92,26 @@ def path_for(name: str) -> Path:
     return FUND / (name.replace("&", "and") + ".json")
 
 
+def latest_quarter(d: dict):
+    """Latest quarter end in a parsed page's quarterly table ('Sep 2026' or 'Sep 2026  (S)'), or None."""
+    out = None
+    for row in (d.get("quarters") or {}).values():
+        for k in row:
+            try:
+                t = datetime.strptime(re.sub(r"\s*\(.*?\)\s*$", "", k).strip(), "%b %Y")
+            except ValueError:
+                continue
+            out = t if out is None or t > out else out
+        break
+    return out
+
+
+STALE_DAYS = 200     # consolidated page older than this: also try standalone (2026-12-07: e.g. JYOTHYLAB, RAILTEL
+                     # stopped filing consolidated; their consolidated page ended in 2023-25 and the scan used it)
+
+
 def fetch(page, name: str) -> dict | None:
+    best = None
     for suffix in ("consolidated/", ""):
         time.sleep(MIN_INTERVAL)
         url = f"/company/{quote(name)}/{suffix}"
@@ -104,13 +124,22 @@ def fetch(page, name: str) -> dict | None:
         if status != 200:
             continue
         d = parse(html)
-        if _has_data(d):
-            if d.get("company_id"):
-                d["history"] = fetch_history(page, d["company_id"], suffix == "consolidated/")
-            d.update(symbol=name, basis=suffix.strip("/") or "standalone",
-                     fetched=datetime.now().isoformat(timespec="seconds"))
-            return d
-    return None
+        if not _has_data(d):
+            continue
+        d["_suffix"] = suffix
+        q = latest_quarter(d)
+        if best is None or (q is not None and (latest_quarter(best) is None or q > latest_quarter(best))):
+            best = d
+        if q is not None and (datetime.now() - q).days <= STALE_DAYS:
+            break                               # current enough: no need for the standalone page
+    if best is None:
+        return None
+    suffix = best.pop("_suffix")
+    if best.get("company_id"):
+        best["history"] = fetch_history(page, best["company_id"], suffix == "consolidated/")
+    best.update(symbol=name, basis=suffix.strip("/") or "standalone",
+                fetched=datetime.now().isoformat(timespec="seconds"))
+    return best
 
 
 def load(name: str) -> dict | None:

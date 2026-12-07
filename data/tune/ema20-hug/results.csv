@@ -1,0 +1,19 @@
+group,period,events,events/yr,median 3m excess %,median 6m excess %,median 12m excess %,mean 12m excess %,doubled in 12m %,-8% before +20% %,4x within 2y %,passes bar
+OFF list: baseline (above rising 200-day),16-19,4646,929,-0.8,-2.4,-7.7,-0.5,5.6,60.7,1.49,False
+OFF list: baseline (above rising 200-day),20-22,6857,1714,-2.0,-0.8,-1.6,11.4,15.6,61.7,9.98,False
+OFF list: baseline (above rising 200-day),2023+,13706,3426,-1.2,-1.7,-4.8,7.7,14.6,60.7,3.25,False
+OFF list: 20-day hug,16-19,1173,293,-0.5,-1.7,-5.9,3.7,7.8,61.6,1.96,False
+OFF list: 20-day hug,20-22,1856,464,-1.6,-0.0,3.8,19.8,21.4,57.8,11.83,False
+OFF list: 20-day hug,2023+,3212,803,-0.1,-1.1,-2.1,12.3,17.1,56.8,4.03,False
+OFF list: momentum reset,16-19,1045,261,-2.1,-4.9,-14.9,-3.2,8.7,63.3,1.93,False
+OFF list: momentum reset,20-22,2085,521,-1.5,-0.4,-1.5,12.9,18.8,58.9,13.41,False
+OFF list: momentum reset,2023+,3598,900,-2.7,-4.8,-8.2,5.8,16.0,65.2,4.46,False
+ON list: baseline (any CAN SLIM pick),16-19,114,23,4.8,-1.0,-13.3,-6.5,17.5,57.9,0.96,False
+ON list: baseline (any CAN SLIM pick),20-22,169,42,0.1,-6.9,-12.7,0.3,16.0,52.7,12.24,False
+ON list: baseline (any CAN SLIM pick),2023+,276,69,2.2,2.6,9.1,12.5,16.8,57.5,4.38,False
+ON list: 20-day hug,16-19,44,11,5.3,-6.8,-17.1,-15.0,15.9,56.8,0.0,False
+ON list: 20-day hug,20-22,55,18,-2.5,-6.7,-8.8,7.9,18.2,52.7,18.18,False
+ON list: 20-day hug,2023+,108,27,2.1,-0.2,10.8,18.9,21.8,48.7,9.8,False
+ON list: momentum reset,16-19,13,4,-4.6,-4.9,-6.4,-6.7,15.4,61.5,0.0,False
+ON list: momentum reset,20-22,34,11,0.6,-1.5,-3.8,0.9,11.8,58.8,11.11,False
+ON list: momentum reset,2023+,51,13,3.6,2.5,12.4,15.8,23.7,60.5,0.0,False

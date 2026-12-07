@@ -1,0 +1,46 @@
+feature,importance (AUC drop),label,kind
+price,0.042694249818569764,Share price,chart
+maxdd_12m,0.03400093547638868,Worst drop in the last year,chart
+turnover,0.022220565800390186,Daily traded value (size),chart
+roe,0.006111533832745097,ROE,earnings
+sales_yoy,0.0025234025401980795,"Sales growth, latest quarter yoy",earnings
+group_rs,0.0017293635883150655,Industry group RS,other
+ttm_cagr3,-0.0019354346298978327,3-year profit CAGR,earnings
+accel,-0.0024151391865510075,Profit growth accelerating,earnings
+npm_chg,-0.0024492222032458377,Profit margin change yoy,earnings
+off_low,-0.0027761093179111684,Price / 52-week low,chart
+since_high,-0.0029755227722336373,Sessions since the 52-week high,chart
+updown_vol,-0.0031292935853177717,Up-day / down-day volume (50 sessions),chart
+market_up,-0.003139502600808012,Market in a confirmed uptrend,other
+mom_6_1,-0.0031728308653849644,Momentum 6-1,chart
+days_since_ann,-0.00380575010198266,Days since the last result,earnings
+vol_surge,-0.0039452203486213255,Volume surge (cache),chart
+streak,-0.004047072160749288,Quarters of profit growth in a row,earnings
+max_ret21,-0.004295862293104302,"Biggest 1-day jump, 21 sessions",chart
+ext20,-0.004475930258929746,Distance above the 20-day EMA,chart
+tight,-0.004484709217775403,Tightness (cache),chart
+contraction,-0.004504968353573169,10-day range / 100-day range,chart
+ret_6m,-0.004507629847883776,"Return, last 6 months",chart
+vol_dryup,-0.004605072318691191,10-day volume / 50-day volume,chart
+ext50,-0.004791218025255987,Distance above the 50-day,chart
+ram,-0.0048874290583971565,Risk-adjusted momentum,chart
+ret_3m,-0.004948087294403288,"Return, last 3 months",chart
+slope200,-0.0049653671455247945,200-day slope (20 sessions),chart
+vol60,-0.004965724659685959,Volatility (60 sessions),chart
+np_pos,-0.005114529998309895,Profitable,earnings
+ret_1m,-0.005185953382945733,"Return, last month",chart
+new_high,-0.005274299104541913,New 52-week high (cache),chart
+rsline_high,-0.005274299104541913,RS line at a 52-week high,chart
+above200,-0.005274299104541913,Above the 200-day,chart
+prox_high,-0.005274299104541913,Proximity to the high (cache),chart
+trend_template,-0.005274299104541913,"Trend template (50>150>200, rising)",chart
+ep_63,-0.005350131830498446,Earnings gap-up in the last 3 months,chart
+hug20,-0.005350211278089804,Share of 40 sessions above the 20-day EMA,chart
+depth_60,-0.005497070150725351,60-session range (base depth),chart
+ret_12m,-0.005503505405625793,"Return, last 12 months",chart
+rs_ibd,-0.005504895738474606,RS rating,chart
+sue,-0.0055583242436666085,Earnings surprise (SUE),earnings
+mom_12_1,-0.005672252089681955,Momentum 12-1,chart
+off_high,-0.00638561201253518,Price / 52-week high,chart
+ipo_2y,-0.006455764235709149,Listed within the last 2 years,chart
+np_yoy,-0.007324046961721249,"Profit growth, latest quarter yoy",earnings

@@ -74,6 +74,29 @@ def run(feed):
         print(f"[{feed}] {name}: {len(rows)} rows  ({time.time() - t0:.0f}s)", flush=True)
 
 
+def recent_ann(days: int = 10) -> list:
+    """Corporate announcements of the last `days` days (all companies, one request), merged into the monthly files
+    data/events/ann/<YYYY-MM>.json (dedup on seq_id) so resultdates stays current. Used by the daily scan."""
+    today = pd.Timestamp.today().normalize()
+    a = today - pd.Timedelta(days=days)
+    rows = [{k: (x.get(k) or "")[:600] if k == "attchmntText" else x.get(k) for k in ANN_KEEP}
+            for x in get(f"corporate-announcements?index=equities&from_date={a:%d-%m-%Y}&to_date={today:%d-%m-%Y}")]
+    (OUT / "ann").mkdir(parents=True, exist_ok=True)
+    by_month = {}
+    for x in rows:
+        t = pd.to_datetime(x.get("sort_date"), errors="coerce")
+        if pd.notna(t):
+            by_month.setdefault(f"{t:%Y-%m}", []).append(x)
+    for m, new in by_month.items():
+        f = OUT / "ann" / f"{m}.json"
+        old = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+        seen = {x.get("seq_id") for x in old}
+        add = [x for x in new if x.get("seq_id") not in seen]
+        if add:
+            f.write_text(json.dumps(old + add, ensure_ascii=False), encoding="utf-8")
+    return rows
+
+
 def run_bulk():
     t0 = time.time()
     today = pd.Timestamp.today().normalize()

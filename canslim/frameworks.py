@@ -13,6 +13,7 @@ Data notes (also shown in the app):
   - Annual numbers count as known 60 days after the year end; quarterly numbers from the announcement date.
 """
 import json
+import re
 
 import numpy as np
 import pandas as pd
@@ -61,7 +62,7 @@ def _row(tbl: dict, key: str) -> pd.Series:
     s = {}
     for k, v in (tbl.get(key) or {}).items():
         try:
-            s[pd.Timestamp(k) + pd.offsets.MonthEnd(0)] = v
+            s[pd.Timestamp(re.sub(r"\s*\(.*?\)\s*$", "", k)) + pd.offsets.MonthEnd(0)] = v   # "Dec 2025  (S)"
         except Exception:
             pass
     r = pd.Series(s, dtype=float).dropna().sort_index()

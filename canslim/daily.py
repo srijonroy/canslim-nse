@@ -83,13 +83,54 @@ def recent_reporters(pages: int = 10) -> list:
     return list(dict.fromkeys(out))
 
 
+def last_quarter(path) -> pd.Timestamp | None:
+    """Latest quarter end in a Screener fundamentals file (chart history), or None."""
+    try:
+        h = (json.loads(path.read_text()).get("history") or {}).get("Quarter Sales") or []
+        return max(pd.Timestamp(d) for d, v in h if v is not None) if h else None
+    except Exception:
+        return None
+
+
+def nse_result_filers(names: set, days: int = 10) -> list:
+    """Liquid stocks that filed quarterly results on NSE in the last `days` days but whose fundamentals file does not
+    have that quarter yet (tried again every 12 h until Screener has it). Added 2026-12-07: Screener's 'latest
+    results' pages alone missed most reporters in results season, so new results reached the scan 2-3 weeks late
+    (experiments/check_timing.py: ~3 points a year)."""
+    from canslim import events_dl
+    from canslim import fundamentals as fu
+    from canslim import resultdates as rd
+    out, now = [], time.time()
+    for x in events_dl.recent_ann(days):
+        d, txt = x.get("desc") or "", x.get("attchmntText") or ""
+        if not (d in rd.RESULT_DESC or d.startswith("Results Update")
+                or (d == "Outcome of Board Meeting" and rd.RESULT_TXT.search(txt))):
+            continue
+        s, ts = x.get("symbol") or "", pd.to_datetime(x.get("sort_date"), errors="coerce")
+        if pd.isna(ts) or not (s.replace("&", "and") in names or s in names) or s in out:
+            continue
+        q = (ts - pd.offsets.QuarterEnd(1)).normalize()           # the quarter this result belongs to
+        f = fu.path_for(s)
+        have = last_quarter(f) if f.exists() else None
+        if (have is None or have < q) and (not f.exists() or now - f.stat().st_mtime > 12 * 3600):
+            out.append(s)
+    return out
+
+
 def update_fundamentals(liquid: list):
     from canslim import fundamentals as fu
     names = set(liquid)
     fresh = [s for s in recent_reporters() if s.replace("&", "and") in names or s in names]
     stale_cutoff = time.time() - 86400
     todo = [s for s in fresh if not fu.path_for(s).exists() or fu.path_for(s).stat().st_mtime < stale_cutoff]
-    log(f"fundamentals: {len(fresh)} recent reporters in universe, {len(todo)} to refresh")
+    try:
+        nse = nse_result_filers(names)
+    except Exception as e:                  # NSE down / blocked: Screener list only, as before
+        log(f"NSE result filings unavailable ({type(e).__name__}: {str(e)[:80]}); Screener list only")
+        nse = []
+    todo += [s for s in nse if s not in todo]
+    log(f"fundamentals: {len(fresh)} recent reporters on Screener, {len(nse)} NSE result filers missing the "
+        f"quarter, {len(todo)} to refresh")
     if todo:
         fu.update(todo, max_age_days=0)
     if date.today().weekday() == 5:        # Saturday run: sweep anything older than a week
@@ -245,19 +286,26 @@ let cur=null,yrs=5;const W=440,H=250,L=40,R=6,T=8,B=20;
 const day=d=>new Date(d*864e5),f2=v=>v.toLocaleString('en-IN',{maximumFractionDigits:2}),pc=v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%';
 function ticks(lo,hi){let s=Math.pow(10,Math.floor(Math.log10((hi-lo)/4||1))),e=(hi-lo)/4/s;s*=e>=7.5?10:e>=3.5?5:e>=1.5?2:1;
  const o=[];for(let v=Math.ceil(lo/s)*s;v<=hi;v+=s)o.push(v);return o}
+function bars(c,i0,wk){const B=[];let k=null;for(let i=i0;i<c.d.length;i++){const w=wk?Math.floor((c.d[i]+3)/7):i;
+  if(w!==k){B.push({d:c.d[i],o:c.o[i],h:c.h[i],l:c.l[i],c:c.c[i],e20:c.e20[i],e200:c.e200[i]});k=w}
+  else{const b=B[B.length-1];b.h=Math.max(b.h,c.h[i]);b.l=Math.min(b.l,c.l[i]);b.c=c.c[i];b.e20=c.e20[i];b.e200=c.e200[i];b.d2=c.d[i]}}return B}
 function draw(){const c=CD[cur];if(!c)return;const last=c.d[c.d.length-1],i0=Math.max(0,c.d.findIndex(x=>x>=last-yrs*365.25));
- const n=c.d.length-i0,S=['c','e20','e200'].map(k=>c[k].slice(i0)),all=S.flat(),lo=Math.min(...all),hi=Math.max(...all);
- const X=i=>L+(W-L-R)*i/Math.max(n-1,1),Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo||1));let g='';
+ const wk=yrs>1,Bs=bars(c,i0,wk),n=Bs.length,all=Bs.flatMap(b=>[b.h,b.l,b.e20,b.e200]),lo=Math.min(...all),hi=Math.max(...all);
+ const X=i=>L+(W-L-R)*(i+.5)/n,Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo||1)),bw=Math.max((W-L-R)/n*.7,.6);let g='';
  for(const v of ticks(lo,hi))g+=`<line class=grid x1=${L} x2=${W-R} y1=${Y(v)} y2=${Y(v)} /><text x=${L-4} y=${Y(v)+3} text-anchor=end>${v.toLocaleString('en-IN')}</text>`;
- let py=null;for(let i=0;i<n;i++){const y=day(c.d[i0+i]).getUTCFullYear();if(y!==py&&py!==null)g+=`<text x=${X(i)} y=${H-4} text-anchor=middle>${y}</text>`;py=y}
- S.forEach((s,k)=>{g+=`<path fill=none stroke="var(--c${k})" stroke-width=${k==2?2:1.5} stroke-linejoin=round d="M${s.map((v,i)=>X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('L')}"/>`});
+ let py=null;Bs.forEach((b,i)=>{const y=day(b.d).getUTCFullYear();if(y!==py&&py!==null)g+=`<text x=${X(i)} y=${H-4} text-anchor=middle>${y}</text>`;py=y});
+ Bs.forEach((b,i)=>{const up=b.c>=b.o,col=up?'var(--ok)':'var(--bad)',x=X(i),y1=Y(Math.max(b.o,b.c)),y2=Y(Math.min(b.o,b.c));
+  g+=`<line x1=${x.toFixed(1)} x2=${x.toFixed(1)} y1=${Y(b.h).toFixed(1)} y2=${Y(b.l).toFixed(1)} stroke="${col}" stroke-width=.7 />`
+   +`<rect x=${(x-bw/2).toFixed(2)} y=${y1.toFixed(1)} width=${bw.toFixed(2)} height=${Math.max(y2-y1,.6).toFixed(1)} fill="${col}" />`});
+ ['e20','e200'].forEach((k,j)=>{g+=`<path fill=none stroke="var(--c${j+1})" stroke-width=${j?2:1.3} stroke-linejoin=round d="M${Bs.map((b,i)=>X(i).toFixed(1)+' '+Y(b[k]).toFixed(1)).join('L')}"/>`});
  g+=`<line id=hx class=x y1=${T} y2=${H-B} visibility=hidden />`;svg.innerHTML=g;
+ document.getElementById('dkind').textContent=wk?'weekly candles':'daily candles';
  const ce=c.c[c.c.length-1],m=(a,b)=>`<div>${a}<b>${b}</b></div>`;
- document.getElementById('dstats').innerHTML=m('Close',f2(ce))+m(c.d[i0]>last-yrs*365.25+10?'Since '+day(c.d[i0]).getUTCFullYear():yrs+'y change',pc(ce/S[0][0]-1))+m('vs 20 EMA',pc(ce/c.e20[c.e20.length-1]-1))+m('vs 200 EMA',pc(ce/c.e200[c.e200.length-1]-1));
+ document.getElementById('dstats').innerHTML=m('Close',f2(ce))+m(c.d[i0]>last-yrs*365.25+10?'Since '+day(c.d[i0]).getUTCFullYear():yrs+'y change',pc(ce/c.c[i0]-1))+m('vs 20 EMA',pc(ce/c.e20[c.e20.length-1]-1))+m('vs 200 EMA',pc(ce/c.e200[c.e200.length-1]-1));
  document.getElementById('dnote').textContent='Last close '+day(last).toISOString().slice(0,10)+'. Adjusted for splits and bonuses; averages use the full history from '+c.from+'.';
- svg.onmousemove=e=>{const r=svg.getBoundingClientRect(),i=Math.round(Math.min(Math.max(((e.clientX-r.left)*W/r.width-L)/(W-L-R),0),1)*(n-1)),hx=document.getElementById('hx');
+ svg.onmousemove=e=>{const r=svg.getBoundingClientRect(),i=Math.min(Math.max(Math.floor(((e.clientX-r.left)*W/r.width-L)/(W-L-R)*n),0),n-1),b=Bs[i],hx=document.getElementById('hx');
   hx.setAttribute('x1',X(i));hx.setAttribute('x2',X(i));hx.setAttribute('visibility','visible');
-  tip.innerHTML=day(c.d[i0+i]).toISOString().slice(0,10)+'<br>Price <b>'+f2(S[0][i])+'</b><br>20 EMA '+f2(S[1][i])+'<br>200 EMA '+f2(S[2][i]);
+  tip.innerHTML=(wk?'Week of ':'')+day(b.d).toISOString().slice(0,10)+'<br>O '+f2(b.o)+' H '+f2(b.h)+'<br>L '+f2(b.l)+' C <b>'+f2(b.c)+'</b><br>20 EMA '+f2(b.e20)+'<br>200 EMA '+f2(b.e200);
   tip.hidden=false;const dl=dr.getBoundingClientRect(),x=e.clientX-dl.left+dr.scrollLeft;tip.style.left=(x>dl.width/2?x-tip.offsetWidth-12:x+12)+'px';tip.style.top=(e.clientY-dl.top+dr.scrollTop+12)+'px'};
  svg.onmouseleave=()=>{tip.hidden=true;const hx=document.getElementById('hx');hx&&hx.setAttribute('visibility','hidden')}}
 function openChart(s){cur=s;document.getElementById('dsym').textContent=s;dr.hidden=false;
@@ -268,10 +316,10 @@ document.getElementById('dx').onclick=()=>{dr.hidden=true;document.querySelector
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('dx').click()});
 """
 
-CHART_HTML = """<aside id=drawer hidden><div class=dh><b id=dsym></b><span class=muted>· price, 20-day and 200-day EMA</span>
+CHART_HTML = """<aside id=drawer hidden><div class=dh><b id=dsym></b><span class=muted>· <span id=dkind>candles</span>, 20-day and 200-day EMA</span>
 <button id=dx aria-label="Close chart">✕</button></div>
 <div class=rng><button data-y=1>1y</button><button data-y=2>2y</button><button data-y=5 class=on>5y</button></div>
-<div class=lg><span><i style="background:var(--c0)"></i>Price</span><span><i style="background:var(--c1)"></i>20 EMA</span><span><i style="background:var(--c2)"></i>200 EMA</span></div>
+<div class=lg><span><i style="background:var(--ok)"></i>Up</span><span><i style="background:var(--bad)"></i>Down</span><span><i style="background:var(--c1)"></i>20 EMA</span><span><i style="background:var(--c2)"></i>200 EMA</span></div>
 <svg id=ch viewBox="0 0 440 250" role=img aria-label="Price chart"></svg><div id=tip hidden></div>
 <div class=stats id=dstats></div><div class=muted id=dnote style="font-size:12px"></div></aside>"""
 
@@ -291,12 +339,13 @@ def chart_data(syms, years: int = 5) -> str:
         seed = full.iloc[i0 - 1] if i0 else df.iloc[0]
         nd = 2 if df.close.iloc[-1] < 1000 else 1
         out[s] = {"d0": int(days[0]), "dd": np.diff(days).tolist(), "c": df.close.round(nd).tolist(),
+                  "o": df.open.round(nd).tolist(), "h": df.high.round(nd).tolist(), "l": df.low.round(nd).tolist(),
                   "s20": round(float(seed.ema20 if i0 else seed.close), 4),
                   "s200": round(float(seed.ema200 if i0 else seed.close), 4), "from": int(full.index[0].year)}
     return json.dumps(out, separators=(",", ":"))
 
 
-def render(d, ms, top, watch, sells, groups, mon=None, mon_rest=0, emg=None, rad=None) -> str:
+def render(d, ms, top, watch, sells, groups, mon=None, mon_rest=0, emg=None, rad=None, t200=None, egap=None) -> str:
     st = ms.iloc[-1]
     ok = st in ("CONFIRMED_UPTREND", "UPTREND_UNDER_PRESSURE")
     banner = {
@@ -347,6 +396,55 @@ def render(d, ms, top, watch, sells, groups, mon=None, mon_rest=0, emg=None, rad
                       + "<h3>Dropped out of the top 20% in the last 13 weeks (warning)</h3>"
                       + (table(drop, ["Group", "Stocks", "Strength now", "Weeks since it dropped out"]) if len(drop)
                          else "<p class=muted>None.</p>"))
+    t200_html = "<p class=muted>200-day touch list unavailable.</p>"
+    if t200 is not None and len(t200):
+        x = t200[t200.approach != "Around the line"].copy()
+        x["Stock"] = x.symbol
+        x["How"] = x.approach
+        x["Line"] = x.line
+        x["Days ago"] = x["days ago"]
+        x["Close"] = x.close.map(lambda v: f"{v:,.2f}")
+        x["vs 200-day SMA"] = x["vs SMA %"].map(lambda v: f"{v:+.1f}%")
+        x["RS"] = x.RS.map(lambda v: "" if v != v else f"{v:.0f}")
+        x["CAN SLIM rules failed"] = x.get("CAN SLIM rules failed", pd.Series(index=x.index, dtype=float)).map(
+            lambda v: "" if v != v else f"{v:.0f}")
+        x["Industry"] = x.get("industry", "").map(lambda v: esc(str(v)) if v == v else "")
+        n_around = int((t200.approach == "Around the line").sum())
+        t200_html = ("<p class=muted>Stocks with a <b>rising</b> 200-day average whose range came within 1% of the 200-day SMA or EMA in the last 3 sessions. "
+                     f"{len(t200)} stocks touched; shown: pullbacks from above and stocks rising from below ({n_around} "
+                     "drifting around the line are left out; all of them are on the app page \"200-day touch\"). "
+                     "<b>Information only.</b> Tested 16 Nov 2026 as its own strategy (buy the touch, 7-8% stop, let winners "
+                     "run): best version 17%/yr with a −34% worst drop in 2016-22 (Nifty 500 12.8%, CAN SLIM 25.6%), and it "
+                     "did not beat the index in both halves. Not adopted.</p>"
+                     + (table(x, ["Stock", "How", "Line", "Days ago", "Close", "vs 200-day SMA", "RS",
+                                  "CAN SLIM rules failed", "Industry"]) if len(x) else "<p class=muted>None today.</p>"))
+    eg_html = "<p class=muted>Earnings gap-up list unavailable.</p>"
+    if egap is not None:
+        if len(egap):
+            x = egap.copy()
+            x["Stock"] = x.symbol
+            x["Gap day"] = x["gap date"]
+            x["Quarter"] = x.quarter
+            x["Gap"] = [f"open {a:+.1f}%, day {b:+.1f}%" for a, b in zip(x["gap open %"], x["day %"])]
+            x["Volume"] = x["volume x"].map(lambda v: f"{v:.1f}x")
+            x["Profit yoy"] = x["profit yoy %"].map(lambda v: "" if v is None or v != v else f"{v:+.0f}%")
+            x["Since gap"] = x["since gap %"].map(lambda v: f"{v:+.1f}%")
+            x["Holds low"] = x["holds gap-day low"].map(lambda v: "yes" if v else "<b>no</b>")
+            x["Quiet before"] = x["quiet before"].map(lambda v: "yes" if v else "")
+            x["RS"] = x.RS.map(lambda v: "" if v is None or v != v else f"{v:.0f}")
+            x["On list"] = x["on CAN SLIM list"].map(lambda v: "CAN SLIM" if v else "")
+            x["Industry"] = x.industry.map(lambda v: esc(str(v)) if v == v and v else "")
+            tbl = table(x, ["Stock", "Gap day", "Quarter", "Gap", "Volume", "Profit yoy", "Since gap", "Holds low",
+                            "Quiet before", "RS", "On list", "Industry"])
+        else:
+            tbl = "<p class=muted>No earnings gap-ups in the last 5 sessions.</p>"
+        eg_html = ("<p class=muted>Gapped up on quarterly results in the last 5 sessions: open 3%+ above the previous "
+                   "close, closed 7%+ up, volume 3x+ normal, on the result day or the next. <b>Information only - "
+                   "building a live record.</b> Backtest (17 Nov 2026): filling CAN SLIM's idle slots with these stocks "
+                   "made 32-36%/yr in 2016-22 vs 25.6% for CAN SLIM alone, in every nearby setting tried; but it was "
+                   "chosen after looking at the data and the worst drop in 2023-26 was deeper (-18 to -27% vs -14%), so "
+                   "it is not traded until the live record confirms it. Holds low = has not closed below the gap day's "
+                   "low since.</p>" + tbl)
     grp = groups.sort_values("rank").head(15).reset_index()
     grp_html = "".join(f"<li>{esc(str(r['industry']))} <span class=muted>(RS {r['mean']:.0f}, {int(r['count'])} stocks)</span></li>"
                        for _, r in grp.iterrows())
@@ -381,6 +479,8 @@ Tested 2016–22 as a 10-stock portfolio: <b>21.9%/yr but a worst drop of −39%
 separate list (narrowly in 2016–19), not for replacing CAN SLIM. The same market filter applies.</div>{emg_html}
 <h2>Watchlist — miss one rule</h2>{watch_html or '<p class=muted>None.</p>'}
 <h2>Sell flags on stocks listed in the last 60 days</h2>{sell_html}
+<h2>Earnings gap-up — information only</h2>{eg_html}
+<h2>200-day touch — information only</h2>{t200_html}
 <h2>Sector radar</h2>{radar_html}
 <h2>Leading industry groups (all sizes, ≥ 3 stocks)</h2><ul>{grp_html}</ul>
 <footer class=muted>Rules: {esc('; '.join(n for n, _ in RULES))}. Market filter: no new buys unless the market model
@@ -515,6 +615,7 @@ def run(skip_update=False, skip_fund=False):
         log(f"emerging list: {len(emg)} names")
     except Exception as e:
         log(f"emerging list failed: {e}\n{traceback.format_exc()}")
+    t2 = eg = None
     try:
         from canslim import db, holdings
         c = db.connect()
@@ -545,6 +646,14 @@ def run(skip_update=False, skip_fund=False):
                                                       if len(t2) else ""))
         except Exception as e:
             log(f"200-day touch failed: {e}\n{traceback.format_exc()}")
+        try:                                   # earnings gap-up list (epgap.py): information only, app page "Earnings gap-up"
+            from canslim import epgap
+            Fx = factors.price_factors(P)
+            eg = epgap.gap_list(P, factors.universe_mask(P, Fx), Fx["rs_ibd"], fund, set(picks))
+            epgap.store(c, d, eg)
+            log(f"earnings gap-up: {len(eg)} stocks in the last {epgap.DAYS} sessions")
+        except Exception as e:
+            log(f"earnings gap-up failed: {e}\n{traceback.format_exc()}")
         c.commit()
         st = holdings.store_status(c, d.strftime("%Y-%m-%d"))
         from canslim import paper
@@ -554,7 +663,7 @@ def run(skip_update=False, skip_fund=False):
             f"{r.symbol} {r.light}" for r in st.itertuples()) if len(st) else ""))
     except Exception as e:
         log(f"database update failed: {e}\n{traceback.format_exc()}")
-    page = render(d, ms, top, watch, sells, groups, mon, mon_rest, emg, rad)
+    page = render(d, ms, top, watch, sells, groups, mon, mon_rest, emg, rad, t2, eg)
     (REPORTS / f"{d:%Y-%m-%d}.html").write_text(page, encoding="utf-8")
     (REPORTS / "latest.html").write_text(page, encoding="utf-8")
     log(f"report written: {len(picks)} picks, {len(watch)} watchlist, {len(sells)} sell checks, market {ms.iloc[-1]}")

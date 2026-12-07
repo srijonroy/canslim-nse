@@ -43,6 +43,20 @@ class Config:
     # position sizing (weighttest.py, off by default): equal | rank (ranks 1-3 get 1.5 slots, 4-7 one, 8+ half)
     # | invvol (slot scaled by median 60-day volatility of the passing pool / the stock's own, clipped 0.5-1.5)
     weighting: str = "equal"
+    # opening-gap check on new buys (gaptest.py, off by default): skip the buy when the open is more than gap_down
+    # below / gap_up above the signal-day close. A skipped buy is dropped; the next rebalance decides again.
+    gap_down: float = 0.0
+    gap_up: float = 0.0
+    # no cap on the number held (experiments/all_qualifiers.py, off by default): with size_all = F > 0 every passing
+    # stock is bought (set n very large) and each new buy gets port / max(F, holdings after the buys). When cash is
+    # short, holdings worth more than that are trimmed at the open, in proportion to their excess, to pay for it.
+    # F = 10: same as today while <= 10 qualify, smaller slices beyond. F = 1 with topup: always fully invested,
+    # split equally; holdings below 75% of the slice are topped up from spare cash at each rebalance (uptrend only).
+    size_all: int = 0
+    topup: bool = False
+    # sell only after a holding fails the rules / rank on this many checks in a row (experiments/check_timing.py;
+    # 0 or 1 = sell at the first failing check, as live)
+    sell_confirm: int = 0
 
 
 @dataclass
@@ -87,8 +101,9 @@ def simulate(score: pd.DataFrame, O: pd.DataFrame, C: pd.DataFrame, cfg: Config,
     ind = industry or {}
     cash, pos = 1.0, {}             # pos: sym -> dict(shares, entry, since)
     pending_sell, pending_buy, sold_before, pending_add = set(), [], set(), []
+    pending_rebal = False           # size_all + topup: top up under-weight holdings at the next open
     wts = {}                        # sym -> slot multiplier for pending buys
-    eq, expo, trades = [], [], []
+    eq, expo, trades, gap_skips = [], [], [], []
     daily_rf = (1 + cfg.cash_yield) ** (1 / 252) - 1
     for k, d in enumerate(days):
         # 1) execute yesterday's decisions at today's open
@@ -116,15 +131,39 @@ def simulate(score: pd.DataFrame, O: pd.DataFrame, C: pd.DataFrame, cfg: Config,
                 h["adds"] = h.get("adds", 0) + 1
                 cash -= amt
         pending_add = []
-        if pending_buy:
+        if pending_buy or pending_rebal:
             port = cash + sum(h["shares"] * np.nan_to_num(cv[k - 1, cols[s]]) for s, h in pos.items())
             slot = port / cfg.n
+            if cfg.size_all:
+                new = [s for s in pending_buy if s not in pos and not np.isnan(ov[k, cols[s]])]
+                slot = port / max(cfg.size_all, len(pos) + len(new), 1)
+                need = (len(new) * slot - cash) / (1 - cfg.cost)
+                if need > 0:                        # trim holdings above the slice to pay for the new buys
+                    ex = {}
+                    for s, h in pos.items():
+                        p = ov[k, cols[s]]
+                        if not np.isnan(p) and s not in pending_sell and h["shares"] * p > slot:
+                            ex[s] = (h["shares"] * p - slot, p)
+                    tot = sum(e for e, _ in ex.values())
+                    f = min(1.0, need / tot) if tot > 0 else 0.0
+                    for s, (e, p) in ex.items():
+                        h = pos[s]
+                        amt = e * f
+                        h["spent"] *= 1 - amt / (h["shares"] * p)
+                        h["shares"] -= amt / p
+                        cash += amt * (1 - cfg.cost)
             for s in pending_buy:
                 p = ov[k, cols[s]]
                 frac0 = cfg.pyramid[0][1] if cfg.pyramid else 1.0
                 w = wts.get(s, 1.0)
                 if np.isnan(p) or s in pos or cash < slot * frac0 * w * 0.5 or (nbv is not None and nbv[k, cols[s]]):
                     continue
+                if (cfg.gap_down or cfg.gap_up) and k:
+                    pc = cv[k - 1, cols[s]]                 # signal-day close
+                    if pc == pc and ((cfg.gap_down and p < pc * (1 - cfg.gap_down))
+                                     or (cfg.gap_up and p > pc * (1 + cfg.gap_up))):
+                        gap_skips.append((d, s, p / pc - 1))
+                        continue
                 spend = min(slot * frac0 * w, cash)
                 pos[s] = {"shares": spend * (1 - cfg.cost) / p, "entry": p, "since": d, "k0": k,
                           "can_ride": cfg.ride_scope == "all" or s in sold_before,
@@ -133,7 +172,19 @@ def simulate(score: pd.DataFrame, O: pd.DataFrame, C: pd.DataFrame, cfg: Config,
                     sg = sigv[k - 1, cols[s]] if k else np.nan
                     pos[s]["stop"] = float(np.clip(cfg.vol_stop * (sg if sg == sg else 0.03) * np.sqrt(21), 0.08, 0.30))
                 cash -= spend
-            pending_buy = []
+            if cfg.size_all and cfg.topup and pending_rebal:
+                for s, h in pos.items():
+                    p = ov[k, cols[s]]
+                    if np.isnan(p) or s in pending_sell:
+                        continue
+                    v = h["shares"] * p
+                    if v < slot * 0.75 and cash > 0:
+                        amt = min(slot - v, cash)
+                        h["shares"] += amt * (1 - cfg.cost) / p
+                        h["spent"] += amt
+                        h["adds"] = h.get("adds", 0) + 1
+                        cash -= amt
+            pending_buy, pending_rebal = [], False
         # 2) mark to market at the close
         cash *= 1 + daily_rf
         val = 0.0
@@ -185,13 +236,17 @@ def simulate(score: pd.DataFrame, O: pd.DataFrame, C: pd.DataFrame, cfg: Config,
             for s, h in pos.items():
                 if s in pending_sell or h.get("ride"):
                     continue
-                if rank.get(s, 10 ** 9) > cfg.keep_rank:
-                    pending_sell.add(s); h["why"] = "rank"
+                failing = rank.get(s, 10 ** 9) > cfg.keep_rank
+                h["nfail"] = h.get("nfail", 0) + 1 if failing else 0   # failing checks in a row (sell_confirm)
+                if failing:
+                    if h["nfail"] >= max(cfg.sell_confirm, 1):
+                        pending_sell.add(s); h["why"] = "rank"
                 elif bad and cfg.market == "cash":
                     pending_sell.add(s); h["why"] = "market"
                 elif bad and cfg.market_exit == "losers" and h["last"] < h["entry"]:
                     pending_sell.add(s); h["why"] = "market (loser)"
             if not (bad and cfg.market in ("no_new", "cash")):
+                pending_rebal = bool(cfg.size_all and cfg.topup)
                 keep = [s for s in pos if s not in pending_sell]
                 free = cfg.n - len(keep)
                 groups = pd.Series([ind.get(s) for s in keep]).value_counts().to_dict()
@@ -216,6 +271,7 @@ def simulate(score: pd.DataFrame, O: pd.DataFrame, C: pd.DataFrame, cfg: Config,
     equity = pd.Series(eq, index=days)
     res = Result(equity, pd.DataFrame(trades), pd.Series(expo, index=days))
     res.stats = stats(equity, res.trades, res.exposure)
+    res.gap_skips = pd.DataFrame(gap_skips, columns=["date", "sym", "gap"])
     return res
 
 

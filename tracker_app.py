@@ -118,7 +118,7 @@ TV_HTML = """<style>
  .lg .ev{color:__FG__} #c{height:430px} .hint{color:__MUT__;font-size:11px;margin-top:2px}
 </style>
 <div class=bar><button data-y=1>1y</button><button data-y=2>2y</button><button data-y=5>5y</button><button data-y=0>All</button>
-<span class=sp></span><label style="margin-right:0"><input type=checkbox id=log> Log</label></div>
+<span class=sp></span><label><input type=checkbox id=cdl checked> Candles</label><label style="margin-right:0"><input type=checkbox id=log> Log</label></div>
 <div class=bar><label><input type=checkbox id=sig checked> Signals</label><label><input type=checkbox id=res checked> Results</label>
 <label><input type=checkbox id=rsl checked> RS line</label><label><input type=checkbox id=vol checked> Volume</label>
 <label><input type=checkbox id=bas checked> Base</label></div>
@@ -136,7 +136,8 @@ const day=t=>typeof t==='string'?t:t.year?`${t.year}-${String(t.month).padStart(
 const f=v=>v==null?'–':v.toLocaleString('en-IN',{maximumFractionDigits:2});
 const fv=v=>v==null?'–':v>=1e7?(v/1e7).toFixed(2)+' Cr':v>=1e5?(v/1e5).toFixed(1)+' L':v.toLocaleString('en-IN');
 function legend(p){const t=p&&p.time?day(p.time):null,i=t&&pos[t]!=null?pos[t]:N-1,it=(n,col,v)=>`<span><i style="background:${col}"></i>${n} <b>${v}</b></span>`;
- $('lg').innerHTML=(t?'<span>'+t+'</span>':'')+it('Price',C.ink,f(D.c[i]))+it('20 EMA',C.e20,f(D.e20[i]))+it('200 EMA',C.e200,f(D.e200[i]))
+ $('lg').innerHTML=(t?'<span>'+t+'</span>':'')+($('cdl').checked&&D.o?`<span>O <b>${f(D.o[i])}</b> H <b>${f(D.h[i])}</b> L <b>${f(D.l[i])}</b> C <b>${f(D.c[i])}</b>`
+      +(i?` <b style="color:${D.c[i]>=D.c[i-1]?C.buy:C.sell}">${(D.c[i]/D.c[i-1]*100-100).toFixed(2)}%</b>`:'')+'</span>':it('Price',C.ink,f(D.c[i])))+it('20 EMA',C.e20,f(D.e20[i]))+it('200 EMA',C.e200,f(D.e200[i]))
   +($('rsl').checked?it('RS line',C.rs,f(D.rs[i])):'')+($('vol').checked?it('Vol',C.mut,fv(D.v[i])+(D.v50[i]?' · '+(D.v[i]/D.v50[i]).toFixed(1)+'x avg':'')):'')
   +(t&&ev[t]?'<span class=ev>'+ev[t].join(' · ')+'</span>':'')}
 function build(){
@@ -147,7 +148,11 @@ function build(){
   rightPriceScale:{borderVisible:false},timeScale:{borderVisible:false,minBarSpacing:0.05},crosshair:{mode:0}});
  const line=(k,o,pane)=>{const s=ch.addSeries(L.LineSeries,Object.assign({priceLineVisible:false,lastValueVisible:false,crosshairMarkerRadius:3},o),pane);
   s.setData(D.t.map((t,i)=>D[k][i]==null?{time:t}:{time:t,value:D[k][i]}));return s};
- const price=line('c',{color:C.ink,lineWidth:2},0); line('e20',{color:C.e20,lineWidth:1},0); line('e200',{color:C.e200,lineWidth:2},0);
+ let price;
+ if($('cdl').checked&&D.o&&D.o.length===N){price=ch.addSeries(L.CandlestickSeries,{upColor:C.buy,downColor:C.sell,borderVisible:false,
+   wickUpColor:C.buy,wickDownColor:C.sell,priceLineVisible:false},0);
+  price.setData(D.t.map((t,i)=>({time:t,open:D.o[i],high:D.h[i],low:D.l[i],close:D.c[i]})))}
+ else price=line('c',{color:C.ink,lineWidth:2},0); line('e20',{color:C.e20,lineWidth:1},0); line('e200',{color:C.e200,lineWidth:2},0);
  if($('log').checked)price.priceScale().applyOptions({mode:1});
  const M=[].concat($('sig').checked?D.signals.map(m=>({time:m.time,position:m.position,shape:m.shape,color:m.buy?C.buy:C.sell,
    size:m.text.startsWith('BT')?.7:1,text:m.text.startsWith('BT')?undefined:m.text.split(' ')[0]})):[],
@@ -157,7 +162,7 @@ function build(){
  D.lines.forEach(x=>{if(x.kind==='you'||$('bas').checked)price.createPriceLine({price:x.price,title:x.kind==='you'?'Your buy':x.kind==='pivot'?'Pivot':'Zone +5%',
   lineWidth:1,axisLabelVisible:true,color:x.kind==='you'?C.you:C.ink,lineStyle:x.kind==='zone'?1:x.kind==='pivot'?2:0})});
  let pane=1;
- if(rsOn){const r=line('rs',{color:C.rs,lineWidth:1,crosshairMarkerVisible:false},pane);r.priceScale().applyOptions({visible:false});
+ if(rsOn){const r=line('rs',{color:C.rs,lineWidth:1,crosshairMarkerVisible:false,priceScaleId:'left'},pane);  // left axis is hidden by default; hiding the right one crashes lightweight-charts 5.0.8
   if(D.rsmarks.length)L.createSeriesMarkers(r,D.rsmarks.map(m=>({time:m.time,position:'belowBar',shape:'circle',size:.6,color:C.rs})));pane++}
  if(volOn){const v=ch.addSeries(L.HistogramSeries,{priceFormat:{type:'volume'},priceLineVisible:false,lastValueVisible:false},pane);
   v.setData(D.t.map((t,i)=>({time:t,value:D.v[i],color:D.heavy[i]?(D.up[i]?C.buy:C.sell):C.volbar})));
@@ -172,7 +177,7 @@ function range(y){cur=y;moved=false;document.querySelectorAll('.bar button').for
  if(!y||D.t[0]>from){ch.timeScale().fitContent();return} ch.timeScale().setVisibleRange({from,to:last})}
 ['wheel','mousedown','touchstart'].forEach(e=>el.addEventListener(e,()=>moved=true));
 document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>range(+b.dataset.y));
-['sig','res','rsl','vol','bas','log'].forEach(id=>$(id).onchange=build);
+['sig','res','rsl','vol','bas','log','cdl'].forEach(id=>$(id).onchange=build);
 build();let rw=el.clientWidth;new ResizeObserver(()=>{if(el.clientWidth!==rw){rw=el.clientWidth;ch.resize(rw,H);if(!moved)range(cur)}}).observe(el);
 </script>"""
 
@@ -193,7 +198,7 @@ def tv_chart(L):
 
 
 @st.cache_data(show_spinner=False)
-def chart_layers(sym, scan):           # scan = latest scan date, so a new scan refreshes the cache
+def chart_layers(sym, scan, v=2):    # v: bump when stockchart.layers changes shape (2 = OHLC)           # scan = latest scan date, so a new scan refreshes the cache
     return stockchart.layers(sym, q("SELECT date, symbol FROM picks WHERE list='canslim'"),
                              q("SELECT * FROM paper_trades"), q("SELECT * FROM holdings"))
 
@@ -211,7 +216,7 @@ def chart_panel():
     </style>""")
     with st.container(key="chartpanel"):
         h, x = st.columns([6, 1], vertical_alignment="center")
-        h.markdown(f"**{sym}** · price, 20-day and 200-day EMA")
+        h.markdown(f"**{sym}** · daily candles, 20-day and 200-day EMA")
         x.button("✕", key="chart_close", help="Close the chart", on_click=_open_chart, args=(None,))
         df = price_ema(sym)
         if df.empty:
@@ -241,7 +246,7 @@ def chart_panel():
 
 
 dates = q("SELECT DISTINCT date FROM snapshot ORDER BY date DESC").date.tolist()
-page = st.sidebar.radio("Page", ["Today", "200-day touch", "Other frameworks", "Sectors", "Insights", "Holdings", "Research",
+page = st.sidebar.radio("Page", ["Today", "Past picks", "Earnings gap-up", "200-day touch", "Other frameworks", "Sectors", "Insights", "Holdings", "Research",
                                  "Paper portfolio", "Watching", "Stock", "Journal"])
 st.sidebar.caption(f"Database: {db.DB}\n\nLatest scan: {dates[0] if dates else 'none'}")
 st.sidebar.caption("Research only. No orders are placed.")
@@ -436,10 +441,78 @@ elif page == "Insights":
             st.caption(f"Topics: {', '.join(it['tags'])}  ·  Source: {it.get('source', '')}")
 
 # ------------------------------------------------------------------ Other frameworks
+elif page == "Past picks":
+    st.title("Past picks — the list every week since 2016")
+    st.caption("The CAN SLIM top-10 list as it would have looked each week, rebuilt with today's rules from data known "
+               "on that date (NSE-checked result dates), ranked by RS with at most 3 per industry. Only stocks still "
+               "listed today; weekly, so a stock that qualified for a few days between two weeks can be missed. "
+               "Rebuilt by: python -m canslim.pastpicks")
+    base = Path(__file__).resolve().parent / "data" / "history"
+    if not (base / "past_picks_summary.csv").exists():
+        st.info("Not built yet. Run: python -m canslim.pastpicks")
+        st.stop()
+    S = pd.read_csv(base / "past_picks_summary.csv")
+    W = pd.read_csv(base / "past_picks_weekly.csv")
+    t1, t2, t3 = st.tabs(["Every stock", "By year", "Week by week"])
+    with t1:
+        c1, c2 = st.columns([2, 1])
+        yrs = sorted(S["first on list"].str[:4].unique())
+        pick = c1.multiselect("First on the list in", yrs, default=yrs)
+        sort = c2.selectbox("Sort by", ["first on list", "now vs first listed (x)", "best gain within 12m %",
+                                        "12m %", "weeks on list"])
+        v = S[S["first on list"].str[:4].isin(pick)].sort_values(sort, ascending=sort == "first on list")
+        st.subheader(f"{len(v)} stocks")
+        table(v, "t_pp_all", use_container_width=True, hide_index=True)
+        st.caption("Returns are from the close of the first week on the list (split/bonus adjusted), not from a "
+                   "buy price: the system only buys when the market is in an uptrend and a slot is free. "
+                   "12m vs Nifty 500 = return minus Nifty 500's over the same 12 months, in points.")
+    with t2:
+        S2 = S.assign(year=S["first on list"].str[:4])
+        Y = S2.groupby("year").agg(**{"new stocks": ("symbol", "size"), "median 12m %": ("12m %", "median"),
+                                      "median 12m vs Nifty (pts)": ("12m vs Nifty 500 (pts)", "median"),
+                                      "doubled within 12m": ("best gain within 12m %", lambda x: int((x >= 100).sum())),
+                                      "fell 30%+ within 12m": ("worst drop within 12m %", lambda x: int((x <= -30).sum()))})
+        st.dataframe(Y, use_container_width=True)
+        st.caption("By the year a stock first made the list. The latest year has no 12-month result yet.")
+    with t3:
+        wk = st.selectbox("Week", sorted(W.week.unique(), reverse=True))
+        lw = W[W.week == wk]
+        st.markdown(f"Market that week: **{(lw.market.iloc[0] or '?').replace('_', ' ').title()}** · {len(lw)} stocks "
+                    "pass every rule")
+        table(lw.drop(columns=["week"]), "t_pp_week", use_container_width=True, hide_index=True)
+
+elif page == "Earnings gap-up":
+    from canslim import epgap
+    st.title("Earnings gap-up")
+    st.caption("Liquid stocks that gapped up on their quarterly results in the last 5 sessions: open 3%+ above the "
+               "previous close, close 7%+ up, volume 3x+ normal, on the result day or the session after. "
+               "Information only - building a live record before any money follows it. Research only.")
+    st.info("Backtest (17 Nov 2026). As its own 10-stock portfolio (8% stop, 25% trail): 24.6%/yr in 2016-22, Sharpe "
+            "1.01, worst drop -25.5%. Filling CAN SLIM's idle slots with these stocks (they give up their slot when "
+            "CAN SLIM needs it, and become CAN SLIM holdings when they qualify): 36.1%/yr, Sharpe 1.61, worst drop "
+            "-22.6% vs 25.6% / 1.34 / -21.1% for CAN SLIM alone; 32-36% in every nearby setting tried; 2023-26 "
+            "39-45% vs 34.4% but a deeper worst drop (-18 to -27% vs -14%). Chosen after looking at the data, so the "
+            "live record has to confirm it first.")
+    gdates = q("SELECT DISTINCT date FROM picks WHERE list=? ORDER BY date DESC", [epgap.LIST_NAME]).date.tolist()
+    if not gdates:
+        st.info("No earnings gap-up list yet. It is made by the daily scan (run_daily.bat).")
+        st.stop()
+    d = st.selectbox("Scan date", gdates)
+    lst = q("SELECT symbol, close, note FROM picks WHERE date=? AND list=? ORDER BY rank", [d, epgap.LIST_NAME])
+    view = pd.concat([lst.drop(columns="note"),
+                      pd.DataFrame([json.loads(n) if n else {} for n in lst.note])], axis=1)
+    view = view.assign(**{"Check on Screener": "https://www.screener.in/company/" + view.symbol + "/"})
+    st.subheader(f"{len(view)} stocks")
+    table(view, "t_epgap", use_container_width=True, hide_index=True,
+          column_config={"Check on Screener": st.column_config.LinkColumn(display_text="open")})
+    st.caption("since gap % = close today vs the gap day's close. holds gap-day low = has not closed below the gap "
+               "day's low since (a close below it usually means the gap failed). quiet before = the 60 sessions "
+               "before had a high-to-low range of 35% or less.")
+
 elif page == "200-day touch":
     from canslim import ma200
     st.title("200-day touch")
-    st.caption("Liquid stocks whose price came to the 200-day moving average (SMA or EMA) in the last "
+    st.caption("Liquid stocks with a RISING 200-day average whose price came to it (SMA or EMA) in the last "
                f"{ma200.TOUCH_DAYS} sessions — the day's range reached within {ma200.BAND:.0%} of the line. "
                "Separate filter; it does not change the CAN SLIM picks and has NOT been backtested. Research only.")
     tdates = q("SELECT DISTINCT date FROM picks WHERE list=? ORDER BY date DESC", [ma200.LIST_NAME]).date.tolist()
@@ -450,17 +523,16 @@ elif page == "200-day touch":
     lst = q("SELECT symbol, close, note FROM picks WHERE date=? AND list=? ORDER BY rank", [d, ma200.LIST_NAME])
     view = pd.concat([lst.drop(columns="note"),
                       pd.DataFrame([json.loads(n) if n else {} for n in lst.note])], axis=1)
+    if "200 rising" in view:                     # lists saved before 16 Nov 2026 kept falling 200-day lines too
+        view = view[view["200 rising"] == True].drop(columns="200 rising")  # noqa: E712
     c1, c2, c3 = st.columns(3)
     appr = c1.multiselect("How price got there", list(ma200.APPROACH_ORDER),
                           default=["Pullback from above", "Rising from below"],
                           help="Judged on the close vs the 200-day SMA 5-30 sessions ago: stayed >3% above = "
                                "pullback, stayed >3% below = rising from below, otherwise around the line.")
     line = c2.multiselect("Line touched", ["SMA", "EMA", "SMA + EMA"], default=["SMA", "EMA", "SMA + EMA"])
-    rising = c3.checkbox("Only if the 200-day is rising", value=False)
     min_rs = c3.slider("Minimum RS", 0, 99, 0)
     v = view[view.approach.isin(appr) & view.line.isin(line) & (view.RS.fillna(0) >= min_rs)]
-    if rising:
-        v = v[v["200 rising"] == True]  # noqa: E712
     st.subheader(f"{len(v)} of {len(view)} stocks")
     v = v.assign(**{"Check on Screener": "https://www.screener.in/company/" + v.symbol + "/"})
     table(v, "t_ma200", use_container_width=True, hide_index=True,
@@ -688,29 +760,58 @@ elif page == "Paper portfolio":
         st.subheader("Signals for the next open")
         table(pend, "t_pend", hide_index=True, width="stretch")
     T = q("SELECT * FROM paper_trades")
+    # Money per trade, same arithmetic as paper.run: the slot money buys shares*entry after 0.3% cost,
+    # a sale returns shares*exit less 0.3%. Open positions are valued at the close (no sale cost yet).
+    T["invested"] = T.shares * T.entry / (1 - paper.COST)
     op = T[T.status == "open"].copy()
+    cl = T[T.status == "closed"].copy()
+    op["value"] = op.shares * op.exit
+    op["pnl"] = op.value - op.invested
+    cl["proceeds"] = cl.shares * cl.exit * (1 - paper.COST)
+    cl["pnl"] = cl.proceeds - cl.invested
+    unreal, real = op.pnl.sum(), cl.pnl.sum()
+    for df_ in (op, cl):                             # whole rupees; "localized" shows Indian grouping (1,00,000)
+        for col in ("invested", "value", "proceeds", "pnl"):
+            if col in df_:
+                df_[col] = df_[col].round(0)
+    st.subheader("Money")
+    m1, m2, m3, m4, m5 = st.columns(5)
+    m1.metric("Started with", f"Rs {paper.CAPITAL:,.0f}")
+    m2.metric("Total profit", f"Rs {e1.equity - paper.CAPITAL:+,.0f}", pct(e1.equity / paper.CAPITAL - 1))
+    m3.metric("Open profit (unrealised)", f"Rs {unreal:+,.0f}")
+    m4.metric("Booked profit (realised)", f"Rs {real:+,.0f}")
+    m5.metric("Cash", f"Rs {e1.cash:,.0f}", f"{e1.cash / e1.equity:.0%} of equity", delta_color="off")
+    st.caption("Total profit = open profit + booked profit, after 0.3% cost on every buy and sale. Open positions "
+               "are valued at the last close. Shares are fractional (equal rupee slots), as in the backtest.")
+    money = {"invested": st.column_config.NumberColumn("invested (Rs)", format="localized"),
+             "value": st.column_config.NumberColumn("value now (Rs)", format="localized"),
+             "proceeds": st.column_config.NumberColumn("sold for (Rs)", format="localized"),
+             "pnl": st.column_config.NumberColumn("profit (Rs)", format="localized"),
+             "weight": st.column_config.NumberColumn("% of equity", format="percent"),
+             "shares": st.column_config.NumberColumn(format="%.1f"),
+             "return": st.column_config.NumberColumn(format="percent"),
+             "ret": st.column_config.NumberColumn("return", format="percent"),
+             "rs": st.column_config.NumberColumn(format="%.0f")}
     st.subheader(f"Open positions ({len(op)})")
     if len(op):
         snap = q("SELECT symbol, rs, sys_rank, n_fail, failed FROM snapshot WHERE date=?", [e1.date])
         op = op.merge(snap, on="symbol", how="left")
-        op["value"] = op.shares * op.exit
-        table(op[["symbol", "entry_date", "entry", "exit", "ret", "value", "rs", "sys_rank", "failed", "why"]]
-                     .rename(columns={"exit": "close", "ret": "return", "why": "signal"}), "t_open",
-                     hide_index=True, width="stretch",
-                     column_config={"return": st.column_config.NumberColumn(format="percent"),
-                                    "value": st.column_config.NumberColumn(format="%.0f"),
-                                    "rs": st.column_config.NumberColumn(format="%.0f")})
+        op["weight"] = op.value / e1.equity
+        table(op.sort_values("pnl", ascending=False)[
+                  ["symbol", "entry_date", "shares", "entry", "exit", "invested", "value", "pnl", "ret", "weight",
+                   "rs", "sys_rank", "failed"]].rename(columns={"exit": "close", "ret": "return"}), "t_open",
+              hide_index=True, width="stretch", column_config=money)
     else:
         st.write("None. In cash.")
-    cl = T[T.status == "closed"]
     st.subheader(f"Closed trades ({len(cl)})")
     if len(cl):
-        a, b = st.columns(2)
+        a, b, c3 = st.columns(3)
         a.metric("Win rate", f"{(cl.ret > 0).mean():.0%}")
         b.metric("Average trade", pct(cl.ret.mean()))
-        table(cl[["symbol", "entry_date", "entry", "exit_date", "exit", "ret", "why"]].sort_values(
-            "exit_date", ascending=False), "t_cl", hide_index=True, width="stretch",
-            column_config={"ret": st.column_config.NumberColumn(format="percent")})
+        c3.metric("Booked profit", f"Rs {real:+,.0f}")
+        table(cl[["symbol", "entry_date", "entry", "exit_date", "exit", "shares", "invested", "proceeds", "pnl",
+                  "ret", "why"]].sort_values("exit_date", ascending=False), "t_cl", hide_index=True, width="stretch",
+              column_config=money)
 
 # ------------------------------------------------------------------ Watching
 elif page == "Watching":

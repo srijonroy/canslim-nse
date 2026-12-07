@@ -29,3 +29,6 @@ data/tune/strict-book/breakout_mask*.parquet
 
 # third-party investor deck - local copy only
 PPT (2).pdf
+
+# local safety copies of the database made before data repairs
+data/backup/

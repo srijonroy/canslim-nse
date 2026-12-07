@@ -1,0 +1,13 @@
+train,test,traits,AUC,top 2% lift,top 5% lift,top 5% picks,top 5% 4x hits,top 5% distinct 4x,median 12m vs Nifty (pts),all stocks median,mean 12m vs Nifty (pts),all stocks mean,fell 30+ pts behind %,all stocks fell 30+ %,top 10% lift
+train 2016-19,CHECK 2020-22,chart only,0.739,2.73,2.87,977,217,84,14.8,-1.2,37.5,11.9,18.3,18.4,2.62
+train 2016-19,CLEAN 2023-24,chart only,0.682,3.38,2.36,971,89,38,-9.1,-4.5,16.4,9.0,30.1,19.9,2.19
+train 2016-19,CHECK 2020-22,earnings only,0.537,1.84,1.4,977,106,35,3.3,-1.2,23.2,11.9,17.5,18.4,1.47
+train 2016-19,CLEAN 2023-24,earnings only,0.526,1.35,1.11,971,42,23,-5.0,-4.5,10.1,9.0,23.3,19.9,0.96
+train 2016-19,CHECK 2020-22,chart + earnings,0.715,2.01,2.21,977,167,72,11.9,-1.2,30.7,11.9,17.6,18.4,2.11
+train 2016-19,CLEAN 2023-24,chart + earnings,0.678,2.3,2.06,971,78,37,-11.0,-4.5,14.2,9.0,29.8,19.9,1.77
+train 2016-22,CLEAN 2023-24,chart only,0.702,3.04,2.44,971,92,40,-10.0,-4.5,17.1,9.0,31.1,19.9,2.16
+train 2016-22,CLEAN 2023-24,earnings only,0.603,1.28,1.61,971,61,24,-9.2,-4.5,11.4,9.0,27.8,19.9,1.68
+train 2016-22,CLEAN 2023-24,chart + earnings,0.724,2.7,2.49,971,94,47,-9.1,-4.5,16.0,9.0,30.3,19.9,2.16
+-,FIND 2016-19,CAN SLIM list (the live rules),,,0.42,183,1,1,-17.9,-10.5,-13.3,-3.6,40.4,25.6,
+-,CHECK 2020-22,CAN SLIM list (the live rules),,,1.24,267,21,6,-9.2,-1.2,9.5,11.9,28.5,18.4,
+-,CLEAN 2023-24,CAN SLIM list (the live rules),,,1.0,242,8,4,2.9,-4.5,13.6,9.0,18.2,19.9,

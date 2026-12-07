@@ -11,8 +11,9 @@ Rules (fixed defaults, change the constants below):
   * approach   = how price got there, judged on the sessions LOOK_FROM..LOOK_TO days before today:
                  "Pullback from above" if the close stayed > 3% above the SMA the whole time,
                  "Rising from below"   if it stayed > 3% below, otherwise "Around the line"
-  * 200 rising = SMA today higher than 20 sessions ago
-Sorted: pullbacks first, then 200-day rising, then RS.
+  * 200 rising = SMA today higher than 20 sessions ago -- REQUIRED (user, 2026-11-16: a touch only makes sense
+                 when the 200-day is rising)
+Sorted: pullbacks first, then RS.
 """
 import json
 
@@ -77,8 +78,9 @@ def touch_list(P: dict, U: pd.DataFrame, rs_ibd: pd.DataFrame, industry: dict | 
         out["industry"] = out.symbol.map(industry)
     if failed is not None:
         out["CAN SLIM rules failed"] = out.symbol.map(lambda x: len(failed[x]) if x in failed.index else None)
+    out = out[out["200 rising"]].drop(columns="200 rising")
     out["_o"] = out.approach.map(APPROACH_ORDER)
-    out = out.sort_values(["_o", "200 rising", "RS"], ascending=[True, False, False]).drop(columns="_o")
+    out = out.sort_values(["_o", "RS"], ascending=[True, False]).drop(columns="_o")
     out.insert(0, "rank", range(1, len(out) + 1))
     return out.reset_index(drop=True)
 

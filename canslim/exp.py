@@ -49,12 +49,17 @@ PERIODS = {"2016-22": tune.TUNE, "2023+": tune.HOLD}
 
 
 class Ctx:
-    """Shared, lazily loaded inputs. Everything an experiment needs comes from here."""
+    """Shared, lazily loaded inputs. Everything an experiment needs comes from here.
+    daily=True (default since 2026-12-07): rules / ranks / buys checked every trading day, as the live scan does.
+    daily=False: the old weekly build (every 5th trading day) that all tests before 2026-12-07 used."""
+
+    def __init__(self, daily: bool = True):
+        self.daily = daily
 
     @cached_property
     def lab(self) -> tune.Lab:
-        print("loading data ...", flush=True)
-        return tune.Lab()
+        print(f"loading data{' (daily checks)' if self.daily else ''} ...", flush=True)
+        return tune.Lab(daily=self.daily)
 
     @cached_property
     def final(self) -> dict:

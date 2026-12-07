@@ -3,6 +3,7 @@
 Same rules as the backtest (canslim.portfolio with data/tune/final.json):
   * 10 slots, equal weight of current equity, max 3 per industry
   * SELL signal when a holding fails any rule or ranks > 30 among passing stocks (or drops out of the universe)
+    on SELL_CONFIRM (3) scans in a row, or at once after a close 8% below the buy price (STOP)
   * BUY the highest-RS passing stocks into free slots, only when the market is CONFIRMED_UPTREND or
     UPTREND_UNDER_PRESSURE
   * signals at the scan-day close, filled at the NEXT trading day's open; 0.3% cost each side;
@@ -21,10 +22,11 @@ import numpy as np
 import pandas as pd
 
 from canslim import db
-from canslim.holdings import PRICES
+from canslim.holdings import PRICES, SELL_CONFIRM, STOP
 
 CAPITAL, N, KEEP_RANK, MAX_PER_GROUP, COST, CASH_YIELD = 1_000_000.0, 10, 30, 3, 0.003, 0.0     # idle cash earns nothing (user choice 2026-10-08)
 BUY_STATES = ("CONFIRMED_UPTREND", "UPTREND_UNDER_PRESSURE")
+
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS paper_trades(
@@ -110,15 +112,18 @@ def run(c=None) -> dict:
         # 3) signals at the close
         snap = pd.read_sql_query("SELECT symbol, sys_rank, n_fail, industry, rs FROM snapshot WHERE date=?",
                                  c, params=[d]).set_index("symbol")
-        for s in pos:
+        for s, h in pos.items():
             if s in pend_sell:
                 continue
-            if s not in snap.index:
-                pend_sell[s] = "left the universe"
-            elif snap.at[s, "n_fail"] > 0:
-                pend_sell[s] = "fails a rule"
-            elif pd.isna(snap.at[s, "sys_rank"]) or snap.at[s, "sys_rank"] > KEEP_RANK:
-                pend_sell[s] = f"rank > {KEEP_RANK}"
+            if close_on(s, d) <= h["entry"] * (1 - STOP):              # stop-loss: no waiting
+                pend_sell[s] = f"{STOP:.0%} stop"
+                continue
+            why = ("left the universe" if s not in snap.index else "fails a rule" if snap.at[s, "n_fail"] > 0
+                   else f"rank > {KEEP_RANK}" if pd.isna(snap.at[s, "sys_rank"]) or snap.at[s, "sys_rank"] > KEEP_RANK
+                   else "")
+            h["nfail"] = h.get("nfail", 0) + 1 if why else 0      # failing scans in a row
+            if why and h["nfail"] >= SELL_CONFIRM:
+                pend_sell[s] = f"{why} ({SELL_CONFIRM} scans in a row)"
         if st in BUY_STATES:
             keep = [s for s in pos if s not in pend_sell]
             free = N - len(keep)
@@ -138,7 +143,9 @@ def run(c=None) -> dict:
     for s, h in pos.items():
         px = close_on(s, last)
         trades.append({**h, "exit_signal_date": None, "exit_date": None, "exit": px,
-                       "ret": px / h["entry"] - 1, "why": "SELL signal - fills next open" if s in pend_sell else "",
+                       "ret": px / h["entry"] - 1,
+                       "why": ("SELL signal - fills next open" if s in pend_sell
+                               else f"failing {h['nfail']} of {SELL_CONFIRM} scans" if h.get("nfail") else ""),
                        "status": "open"})
     T = pd.DataFrame(trades, columns=["symbol", "signal_date", "entry_date", "entry", "shares", "exit_signal_date",
                                       "exit_date", "exit", "ret", "why", "status"])

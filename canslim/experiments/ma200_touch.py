@@ -33,7 +33,8 @@ def signals(P, U, kind):
     sma = c.rolling(200, min_periods=200).mean()
     ema = c.ewm(span=200, adjust=False, min_periods=200).mean()
     hit = lambda m: (lo <= m * 1.01) & (h >= m * 0.99)
-    t = (hit(sma) | hit(ema)) & U.reindex_like(c).fillna(False).astype(bool)
+    from canslim.experiments.vcp import daily
+    t = (hit(sma) | hit(ema)) & daily(U.astype(float), c).fillna(0).astype(bool)   # U is weekly: carry forward
     if kind == "pullback":
         rel = c / sma
         above = rel.shift(5).rolling(26, min_periods=26).min() > 1.03          # sessions t-30 .. t-5

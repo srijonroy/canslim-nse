@@ -1,10 +1,10 @@
 # MCX — facts we already hold
 
-_Generated 2026-11-16 18:36 by canslim.docs. Numbers in Rs crore unless stated. Source: Screener.in data in data/fundamentals._
+_Generated 2026-12-07 20:18 by canslim.docs. Numbers in Rs crore unless stated. Source: Screener.in data in data/fundamentals._
 
-**Industry:** Financial Services > Capital Markets > Exchange and Data Platform  
-**Basis:** consolidated, fetched 2026-11-14T11:14:24  
-**Snapshot:** Market Cap 94857.0, Current Price 3720.0, High / Low 3768.0, Stock P/E 52.7, Book Value 138.0, Dividend Yield 0.22, ROCE 71.4, ROE 56.3, Face Value 2.0
+**Industry:** Capital Markets > Exchange and Data Platform  
+**Basis:** consolidated, fetched 2026-11-28T20:13:05  
+**Snapshot:** Market Cap 99447.0, Current Price 3900.0, High / Low 3940.0, Stock P/E 55.3, Book Value 138.0, Dividend Yield 0.21, ROCE 71.4, ROE 56.3, Face Value 2.0, Promoter holding 0.0, Return on equity 56.3, Change in Prom Hold 0.0, Profit Var 3Yrs 108.0, Industry PE 53.0, Return over 6months 34.9, Sales growth 3Years 64.9, CMP / FCF 72.5
 
 ## Last 8 quarters
 | | Dec 2024 | Mar 2025 | Jun 2025 | Sep 2025 | Dec 2025 | Mar 2026 | Jun 2026 | Sep 2026 |
@@ -54,8 +54,8 @@ _Promoters falling = red-flag check (Q8). FIIs+DIIs rising = institutional spons
 
 ## System status
 
-As of 2026-11-16: close 3,729.60, RS 94, system rank 6, industry group rank 8.0. Passes every rule.
+As of 2026-12-07: close 4,072.00, RS 92, system rank 6, industry group rank 12.0. Passes every rule.
 
-- On the canslim list 18 day(s), 2026-09-30 to 2026-11-16
+- On the canslim list 29 day(s), 2026-09-30 to 2026-12-07
 
-- On the earnings list 10 day(s), 2026-09-30 to 2026-11-16
+- On the earnings list 21 day(s), 2026-09-30 to 2026-12-07

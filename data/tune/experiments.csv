@@ -5,4 +5,17 @@ date,slug,variants tested,decision
 2026-11-15,survivorship,0,Missing dead stocks flatter the return by about 0.4 points a year at most - the edge survives
 2026-11-15,error-ranges,0,Lead over the Nifty 500 could be luck (behind in up to 5.8% of resamples)
 2026-11-15,strict-book,12,no variant passes the bar
-2026-11-16,ma200-touch,6,"pullback, 8% stop + 25% trail beat Nifty 500 in both halves of 2016-22; none beats CAN SLIM"
+2026-11-17,ma200-touch,6,no variant beats Nifty 500 in both halves of 2016-22
+2026-11-17,vcp,5,Pattern: VCP breakouts do NOT beat other breakouts in both halves. Trading: no standalone version beats Nifty 500 in both halves; CAN SLIM buying only on VCP breakouts does not pass the bar
+2026-11-17,vcp-early,3,no early-entry variant passes the bar
+2026-11-17,early-signals,5,no early signal passes the bar
+2026-11-17,wider-stop,8,"200-day pullback, uptrend only, 10% stop, 200-day pullback, uptrend only, 11% stop, Earnings gap-up, 8% stop, Earnings gap-up, 10% stop beat Nifty 500 in both halves; a 10-11% stop does not pass the CAN SLIM bar"
+2026-11-17,combo-ep,2,"C1 + gap-ups, yield slot to CAN SLIM pass the bar (provisional: live record first)"
+2026-11-17,combo-ep-robust,0,"fragile: 3 of 7 variants do not beat CAN SLIM alone in both halves (volume 2x, volume 4x, buy at the next day's close)"
+2026-11-17,smart-money,1,skill does NOT persist: 2016-21's best buyers did not beat the rest by the bar afterwards
+2026-11-19,ema20-hug,4,neither rule passes the bar
+2026-12-07,all-qualifiers,3,no variant passes the bar
+2026-12-07,slot-count,7,no variant passes the bar
+2026-12-07,stop-grid,19,"10 stocks, 12% stop, 10 stocks, 13% stop pass the bar"
+2026-12-07,daily-checks,5,no variant passes the bar with daily checks
+2026-12-07,check-timing,8,"weekly, Monday, weekly, Thursday, daily, sell after 3 failing days pass the bar"

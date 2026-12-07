@@ -1,10 +1,10 @@
 # SKYGOLD — facts we already hold
 
-_Generated 2026-11-16 18:35 by canslim.docs. Numbers in Rs crore unless stated. Source: Screener.in data in data/fundamentals._
+_Generated 2026-12-07 20:18 by canslim.docs. Numbers in Rs crore unless stated. Source: Screener.in data in data/fundamentals._
 
-**Industry:** Consumer Discretionary > Consumer Durables > Gems, Jewellery And Watches  
-**Basis:** consolidated, fetched 2026-11-14T11:35:51  
-**Snapshot:** Market Cap 15830.0, Current Price 1022.0, High / Low 1084.0, Stock P/E 39.4, Book Value 90.8, Dividend Yield 0.0, ROCE 26.9, ROE 28.9, Face Value 10.0
+**Industry:** Consumer Durables > Gems, Jewellery And Watches  
+**Basis:** consolidated, fetched 2026-11-28T20:32:31  
+**Snapshot:** Market Cap 12986.0, Current Price 838.0, High / Low 1084.0, Stock P/E 32.3, Book Value 90.8, Dividend Yield 0.0, ROCE 26.9, ROE 28.9, Face Value 10.0, Promoter holding 51.7, Return on equity 28.9, Change in Prom Hold 0.0, Profit Var 3Yrs 144.0, Industry PE 16.7, Return over 6months 60.6, Sales growth 3Years 76.0, CMP / FCF -64.3
 
 ## Last 8 quarters
 | | Dec 2024 | Mar 2025 | Jun 2025 | Sep 2025 | Dec 2025 | Mar 2026 | Jun 2026 | Sep 2026 |
@@ -40,12 +40,12 @@ _High = earnings not from operations (Q4)._
 _Rising CWIP = capacity being built (Q1). A jump in equity capital is either dilution (Q6) or a bonus issue / split (harmless) -- check the annual report._
 
 ## Efficiency
-| | Mar 2022 | Mar 2023 | Mar 2024 | Mar 2025 | Mar 2026 |
-|---|---|---|---|---|---|
-| Debtor Days | 20 | 21 | 21 | 47 | 33 |
-| Inventory Days | 36 | 28 | 59 | 44 | 50 |
-| Cash Conversion Cycle | 55 | 49 | 80 | 88 | 77 |
-| ROCE % |  | 17 | 18 | 21 | 27 |
+| | Mar 2021  (S) | Mar 2022 | Mar 2023 | Mar 2024 | Mar 2025 | Mar 2026 |
+|---|---|---|---|---|---|---|
+| Debtor Days | 11 | 20 | 21 | 21 | 47 | 33 |
+| Inventory Days | 32 | 36 | 28 | 59 | 44 | 50 |
+| Cash Conversion Cycle | 43 | 55 | 49 | 80 | 88 | 77 |
+| ROCE % | 9 |  | 17 | 18 | 21 | 27 |
 _Debtor/inventory days rising faster than sales = growth may not be converting to cash (Q5)._
 
 ## Shareholding % (last 8 quarters)
@@ -60,14 +60,14 @@ _Promoters falling = red-flag check (Q8). FIIs+DIIs rising = institutional spons
 
 ## System status
 
-As of 2026-11-16: close 969.60, RS 97, system rank 2, industry group rank 27.0. Passes every rule.
+As of 2026-12-07: close 921.80, RS 96, system rank 3, industry group rank 35.0. Passes every rule.
 
-- On the canslim list 23 day(s), 2026-09-30 to 2026-11-16
+- On the canslim list 28 day(s), 2026-09-30 to 2026-12-07
 
-- On the earnings list 14 day(s), 2026-09-30 to 2026-11-16
+- On the earnings list 19 day(s), 2026-09-30 to 2026-12-07
 
-- On the emerging list 14 day(s), 2026-09-30 to 2026-11-16
+- On the emerging list 18 day(s), 2026-09-30 to 2026-12-07
 
-- On the fw_qglp list 9 day(s), 2026-10-14 to 2026-11-16
+- On the fw_qglp list 20 day(s), 2026-10-14 to 2026-12-07
 
-- On the fw_trend list 8 day(s), 2026-10-14 to 2026-11-13
+- On the fw_trend list 9 day(s), 2026-10-14 to 2026-11-17

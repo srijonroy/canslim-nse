@@ -47,6 +47,38 @@ def cached_build():
     return B
 
 
+DAILY_PRICE_KEYS = ("rs_ibd", "trend", "prox_high", "turnover")
+
+
+def build_daily():
+    """Same inputs as research.build, but on EVERY trading day (research.build samples every 5th day, so the
+    weekly backtest only checks rules / ranks and buys once a week, while the live scan does it daily). Lean: only
+    what book_score and Lab need, no forward returns, so it fits in memory."""
+    from canslim import data, factors
+    from canslim.research import FUND_COLS
+    P = data.panels()
+    F = factors.price_factors(P)
+    U = factors.universe_mask(P, F)
+    c = P["close"]
+    dates = c.index[260:]
+    S = {k: F[k].reindex(dates) for k in DAILY_PRICE_KEYS}
+    del F
+    fund = data.fundamentals()
+    ev = factors.fundamental_events(fund)
+    FP = factors.fundamental_panel(ev, dates, [k for k in FUND_COLS if k != "last_ann"])
+    S.update({k: v.reindex(columns=c.columns) for k, v in FP.items()})
+    return dict(P=P, S=S, U=U.reindex(dates), has_f=S["np_yoy"].notna(), fund=fund, events=ev, dates=dates)
+
+
+def cached_build_daily():
+    f = CACHE / "build_daily.pkl"
+    if f.exists():
+        return pickle.loads(f.read_bytes())
+    B = build_daily()
+    f.write_bytes(pickle.dumps(B, protocol=pickle.HIGHEST_PROTOCOL))
+    return B
+
+
 def book_score(S, U, has_f, r: dict) -> pd.DataFrame:
     base = U & has_f
     rs = S["rs_ibd"].where(base).rank(axis=1, pct=True)
@@ -73,8 +105,10 @@ def book_score(S, U, has_f, r: dict) -> pd.DataFrame:
 
 
 class Lab:
-    def __init__(self):
-        B = cached_build()
+    def __init__(self, daily: bool = False):
+        """daily=True: rules, ranks and buys checked every trading day (as the live scan), not every 5th day."""
+        self.daily = daily
+        B = cached_build_daily() if daily else cached_build()
         self.S, self.U, self.has_f, self.P = B["S"], B["U"], B["has_f"], B["P"]
         self.fund = B["fund"]
         self.ind = {k: f["industry"] for k, f in B["fund"].items()}

@@ -1,10 +1,10 @@
 # KALYANKJIL — facts we already hold
 
-_Generated 2026-11-16 18:39 by canslim.docs. Numbers in Rs crore unless stated. Source: Screener.in data in data/fundamentals._
+_Generated 2026-12-07 20:18 by canslim.docs. Numbers in Rs crore unless stated. Source: Screener.in data in data/fundamentals._
 
-**Industry:** Consumer Discretionary > Consumer Durables > Gems, Jewellery And Watches  
-**Basis:** consolidated, fetched 2026-11-14T11:07:11  
-**Snapshot:** Market Cap 71983.0, Current Price 697.0, High / Low 724.0, Stock P/E 45.7, Book Value 64.3, Dividend Yield 0.36, ROCE 21.2, ROE 24.8, Face Value 10.0
+**Industry:** Consumer Durables > Gems, Jewellery And Watches  
+**Basis:** consolidated, fetched 2026-11-28T20:06:10  
+**Snapshot:** Market Cap 68110.0, Current Price 660.0, High / Low 729.0, Stock P/E 43.3, Book Value 64.3, Dividend Yield 0.38, ROCE 21.2, ROE 24.8, Face Value 10.0, Promoter holding 62.8, Return on equity 24.8, Change in Prom Hold -0.01, Profit Var 3Yrs 44.6, Industry PE 16.7, Return over 6months 91.7, Sales growth 3Years 36.4, CMP / FCF 73.3
 
 ## Last 8 quarters
 | | Dec 2024 | Mar 2025 | Jun 2025 | Sep 2025 | Dec 2025 | Mar 2026 | Jun 2026 | Sep 2026 |
@@ -60,8 +60,10 @@ _Promoters falling = red-flag check (Q8). FIIs+DIIs rising = institutional spons
 
 ## System status
 
-As of 2026-11-16: close 708.15, RS 88, system rank 8, industry group rank 27.0. Passes every rule.
+As of 2026-12-07: close 689.00, RS 84, system rank 8, industry group rank 35.0. Passes every rule.
 
-- On the canslim list 3 day(s), 2026-11-12 to 2026-11-16
+- On the canslim list 14 day(s), 2026-11-12 to 2026-12-07
 
-- On the fw_stage list 2 day(s), 2026-11-13 to 2026-11-16
+- On the epgap list 2 day(s), 2026-11-16 to 2026-11-17
+
+- On the fw_stage list 13 day(s), 2026-11-13 to 2026-12-07

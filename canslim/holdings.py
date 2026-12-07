@@ -1,8 +1,10 @@
 """Holdings tracker: a daily traffic light for each open position.
 
   RED    the system's tested sell signal: the stock fails a CAN SLIM rule or ranks below 30 among passing
-         stocks (canslim.portfolio, keep_rank=30). On 2016-22 this beat every "hold longer" rule tried
-         (canslim/holdtest.py). Default action: sell. Overriding is allowed, but log the reason.
+         stocks (canslim.portfolio, keep_rank=30) on SELL_CONFIRM (3) scans in a row (2026-12-07,
+         experiments/check_timing.py; days 1-2 of a failing streak show AMBER with the reason). Default action:
+         sell. Overriding is allowed, but log the reason.
+         Also RED at once (no waiting) when the close is 8% or more below the buy price (STOP).
   AMBER  still passes and ranks <= 30, but an early warning is on (NOT tested as a sell rule, information only):
          ranked 21-30, close below the 50-day MA, 15%+ below the peak close since purchase, or RS down 15+
          points since purchase, or its industry group dropped out of the top 20% in the last 13 weeks (sectors.py;
@@ -21,6 +23,39 @@ from canslim import db
 
 PRICES = Path(__file__).resolve().parent.parent / "data" / "prices"
 KEEP_RANK, GREEN_RANK = 30, 20
+# sell only after a holding fails the hold rule on this many scans in a row (used here and by paper.py); adopted
+# 2026-12-07 (experiments/check_timing.py: daily backtest 2016-22 24.8% / Sharpe 1.21 vs 19.4% / 0.96 selling at the
+# first failing scan - one-day flickers in and out of the rules were sold and bought back)
+SELL_CONFIRM = 3
+# stop-loss: sell at the next open after a close this far below the buy price, no waiting (O'Neil's 7-8% rule).
+# Adopted 2026-12-07 at the user's request; daily backtest 2016-22 23.8% / 1.21 / -20.6 vs 24.3% / 1.21 / -23.3
+# without it, 2023+ 33.5% vs 34.3% (about neutral; it caps the damage from a single collapse)
+STOP = 0.08
+
+
+def failing(r, rank) -> str:
+    """Why a snapshot row fails the system's hold rule ('' = it passes)."""
+    if r is None:
+        return "not in the system universe"
+    if r.n_fail > 0:
+        return f"fails: {r.failed}"
+    if rank is None or rank > KEEP_RANK:
+        return f"ranked {rank} of passing stocks (system keeps <= {KEEP_RANK})"
+    return ""
+
+
+def fail_streak(c, sym: str, d: str, since: str) -> int:
+    """Failing scans in a row up to d (scans after `since` only)."""
+    dates = [r[0] for r in c.execute("SELECT DISTINCT date FROM snapshot WHERE date<=? AND date>=? ORDER BY date DESC",
+                                     (d, since))]
+    n = 0
+    for x in dates:
+        r = c.execute("SELECT n_fail, sys_rank FROM snapshot WHERE date=? AND symbol=?", (x, sym)).fetchone()
+        bad = r is None or r[0] > 0 or r[1] is None or r[1] > KEEP_RANK
+        if not bad:
+            break
+        n += 1
+    return n
 
 
 def closes(sym: str) -> pd.Series:
@@ -49,7 +84,7 @@ def rs_on(c, sym: str, d: str):
     return r[0] if r else None
 
 
-def light_for(h, snap: pd.DataFrame, px: pd.Series, rs_at_buy) -> dict:
+def light_for(h, snap: pd.DataFrame, px: pd.Series, rs_at_buy, streak: int | None = None) -> dict:
     sym = h["symbol"]
     since = px.loc[pd.Timestamp(h["buy_date"]):]
     last = float(px.iloc[-1]) if len(px) else None
@@ -62,10 +97,14 @@ def light_for(h, snap: pd.DataFrame, px: pd.Series, rs_at_buy) -> dict:
     r = snap.loc[sym]
     rank = None if pd.isna(r.sys_rank) else int(r.sys_rank)
     out.update(sys_rank=rank, rs=None if pd.isna(r.rs) else float(r.rs))
-    if r.n_fail > 0:
-        return {**out, "light": "RED", "reasons": f"fails: {r.failed}"}
-    if rank is None or rank > KEEP_RANK:
-        return {**out, "light": "RED", "reasons": f"ranked {rank} of passing stocks (system keeps <= {KEEP_RANK})"}
+    if last is not None and last <= h["buy_price"] * (1 - STOP):
+        return {**out, "light": "RED", "reasons": f"{STOP:.0%} stop: close {last:.2f} vs buy {h['buy_price']:.2f}"}
+    why = failing(r, rank)
+    if why:
+        n = streak if streak is not None else SELL_CONFIRM
+        if n >= SELL_CONFIRM:
+            return {**out, "light": "RED", "reasons": f"{why} ({n} scans in a row)"}
+        return {**out, "light": "AMBER", "reasons": f"{why} - failing scan {n} of {SELL_CONFIRM}, sell if it continues"}
     warn = []
     if rank > GREEN_RANK:
         warn.append(f"rank {rank} (close to the {KEEP_RANK} cut-off)")
@@ -91,7 +130,8 @@ def status(c, d=None) -> pd.DataFrame:
     rows = []
     for _, h in H.iterrows():
         px = closes(h["symbol"]).loc[:pd.Timestamp(d)]
-        rows.append({"date": d, **light_for(h, snap, px, rs_on(c, h["symbol"], h["buy_date"]))})
+        rows.append({"date": d, **light_for(h, snap, px, rs_on(c, h["symbol"], h["buy_date"]),
+                                            fail_streak(c, h["symbol"], d, h["buy_date"]))})
     return pd.DataFrame(rows)
 
 

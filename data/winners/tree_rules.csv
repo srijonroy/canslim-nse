@@ -1,0 +1,7 @@
+rule,CHECK 2020-22,CLEAN 2023-24,FIND 2016-19,rows CHECK 2020-22,rows CLEAN 2023-24,rows FIND 2016-19,4x CHECK 2020-22,4x CLEAN 2023-24,4x FIND 2016-19,median 12m vs Nifty CHECK 2020-22,median 12m vs Nifty CLEAN 2023-24,median 12m vs Nifty FIND 2016-19,fell 30+ behind % CHECK 2020-22,fell 30+ behind % CLEAN 2023-24,fell 30+ behind % FIND 2016-19
+Share price <= 97.9 AND Price / 52-week low > 2.34,2.44,2.62,8.71,843,507,312,103.0,42.0,34.0,4.4,-19.8,-7.8,19.6,38.3,32.7
+Share price <= 97.9 AND Price / 52-week low <= 2.34 AND Profit margin change yoy > 7.23,2.38,1.92,6.24,466,199,300,85.0,19.0,32.0,10.6,7.7,-24.8,17.0,21.2,45.7
+"Share price > 97.9 AND Return, last 3 months > 0.543",1.75,2.12,3.51,1113,1033,300,121.0,57.0,12.0,0.2,-1.4,-14.8,25.3,21.0,35.5
+"Share price > 97.9 AND Return, last 3 months <= 0.543 AND Earnings surprise (SUE) <= -2.59",0.27,1.07,2.19,479,215,363,12.0,11.0,13.0,-6.5,-11.5,-7.6,21.1,24.2,22.4
+Share price <= 97.9 AND Price / 52-week low <= 2.34 AND Profit margin change yoy <= 7.23,2.42,1.43,1.51,2278,1554,2757,518.0,114.0,78.0,16.0,-3.7,-18.7,13.6,26.5,35.0
+"Share price > 97.9 AND Return, last 3 months <= 0.543 AND Earnings surprise (SUE) > -2.59",0.62,0.84,0.49,14684,16073,11472,703.0,519.0,97.0,-3.3,-4.5,-8.5,18.6,18.5,22.5

@@ -6,6 +6,7 @@ a gap is treated as a corporate action and all earlier bars are scaled by
 open/prev_close (snapped to a clean ratio like 1/2, 1/5, 2/3 when within 2%).
 """
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -73,6 +74,23 @@ def _dated(values) -> pd.Series:
     return s[~s.index.duplicated()].sort_index()
 
 
+def _table_quarters(t: dict) -> pd.DataFrame:
+    """sales / npm by quarter end from the page's quarterly results table ('Sep 2026' or 'Sep 2026  (S)' columns;
+    banks and NBFCs show 'Revenue' instead of 'Sales')."""
+    sales_row = t.get("Sales") or t.get("Revenue") or {}
+    np_row = t.get("Net Profit") or {}
+    rows = {}
+    for k, v in sales_row.items():
+        try:
+            qe = pd.Timestamp(re.sub(r"\s*\(.*?\)\s*$", "", k)) + pd.offsets.MonthEnd(0)
+        except Exception:
+            continue
+        n = np_row.get(k)
+        if v is not None and n is not None and v != 0:
+            rows[qe] = {"sales": float(v), "npm": float(n) / float(v) * 100}
+    return pd.DataFrame.from_dict(rows, orient="index", columns=["sales", "npm"]).sort_index()
+
+
 def fundamentals() -> dict:
     """Per symbol, point-in-time quarterly table:
         quarter end, sales, net profit (= sales * NPM), announce date (when it became known)
@@ -85,6 +103,16 @@ def fundamentals() -> dict:
         h = d.get("history") or {}
         sales, npm, eps = _dated(h.get("Quarter Sales")), _dated(h.get("NPM")), _dated(h.get("EPS"))
         q = pd.DataFrame({"sales": sales, "npm": npm}).dropna()
+        # The chart history stops early for some companies (2026-12-07: TATAELXSI ended 2015, RAILTEL 2023, while
+        # the page's results table had Sep 2026). Continue it with the table's quarters that come after it.
+        tq = _table_quarters(d.get("quarters") or {})
+        if len(tq):
+            tq = tq[tq.index > (q.index.max() if len(q) else pd.Timestamp("1900-01-01"))]
+            q = pd.concat([q, tq]).sort_index() if len(tq) else q
+            # a gap between the two (history ends 2015, table starts 2023): blank quarters, so that shift(4)
+            # in factors still means "the same quarter a year earlier"
+            if len(q) and set(q.index.month) <= {3, 6, 9, 12}:
+                q = q.reindex(pd.date_range(q.index.min(), q.index.max(), freq="QE"))
         if q.empty:
             continue
         q["np"] = q.sales * q.npm / 100
@@ -103,8 +131,8 @@ def fundamentals() -> dict:
         def row(tbl, key):
             s = {}
             for k, v in (tbl.get(key) or {}).items():
-                try:
-                    s[pd.Timestamp(k) + pd.offsets.MonthEnd(0)] = v
+                try:                        # Screener marks some columns "Dec 2025  (S)" (standalone) since 2026-11-28
+                    s[pd.Timestamp(re.sub(r"\s*\(.*?\)\s*$", "", k)) + pd.offsets.MonthEnd(0)] = v
                 except Exception:
                     pass
             r = pd.Series(s, dtype=float).dropna().sort_index()

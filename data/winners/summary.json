@@ -1,0 +1,30 @@
+{
+ "base": [
+  {
+   "period": "CHECK 2020-22",
+   "rows": 19863,
+   "dates": 37,
+   "rate4": 0.07763177767708805,
+   "rate2": 0.16613804561244525,
+   "distinct 4x stocks": 255
+  },
+  {
+   "period": "CLEAN 2023-24",
+   "rows": 21539,
+   "dates": 25,
+   "rate4": 0.03891527501149073,
+   "rate2": 0.1504712382190445,
+   "distinct 4x stocks": 149
+  },
+  {
+   "period": "FIND 2016-19",
+   "rows": 15504,
+   "dates": 50,
+   "rate4": 0.01715686274509804,
+   "rate2": 0.05011609907120743,
+   "distinct 4x stocks": 61
+  }
+ ],
+ "n_rows": 56906,
+ "n_winners": 316
+}
