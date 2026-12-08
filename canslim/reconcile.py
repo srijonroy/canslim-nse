@@ -5,6 +5,8 @@ live period and comparing. This does that every Saturday (run_daily.bat):
   1. rebuilds the daily backtest data (data/cache/build_daily.pkl) so it includes the latest prices and results
   2. for every stored live scan: the stocks passing all rules, live vs backtest
   3. the paper portfolio's trades and value vs a backtest replay from the first scan (no cash interest, as paper)
+  4. data health, for bugs that would hit both alike: liquid stocks whose latest quarter is 200+ days old, or
+     whose ROE is blank (both happened in Nov 2026)
 Writes data/tune/reconcile/latest.json and appends data/tune/reconcile/history.csv. Any difference is a bug in one
 of the two (or a data change since the scan) and must be explained before trusting either.
 
@@ -53,7 +55,15 @@ def run(rebuild: bool = True) -> dict:
            "days_differing": days, "closed_trades_only_in_backtest": sorted(bt - pp_closed),
            "closed_trades_only_in_paper": sorted(pp_closed - bt), "backtest_value": round(bt_eq),
            "paper_value": round(paper_eq[0]) if paper_eq else None}
-    out["ok"] = (not days and not out["closed_trades_only_in_backtest"] and not out["closed_trades_only_in_paper"]
+    # data health (bugs that hit live and backtest alike): liquid stocks with old results or a blank ROE
+    from canslim import data
+    F = data.fundamentals()
+    snap = pd.read_sql("SELECT symbol, roe FROM snapshot WHERE date = ?", db.connect(), params=[last])
+    cutoff = pd.Timestamp(last) - pd.Timedelta(days=200)
+    old = sorted(s for s in snap.symbol if s in F and F[s]["q"].dropna().index.max() < cutoff)
+    out["stale_results"] = old
+    out["blank_roe"] = sorted(snap.symbol[snap.roe.isna()])
+    out["ok"] = (not old and len(out["blank_roe"]) <= 5 and not days and not out["closed_trades_only_in_backtest"] and not out["closed_trades_only_in_paper"]
                  and paper_eq is not None and abs(bt_eq - paper_eq[0]) < 1000)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "latest.json").write_text(json.dumps(out, indent=1))
@@ -67,6 +77,10 @@ def run(rebuild: bool = True) -> dict:
 
 if __name__ == "__main__":
     o = run(rebuild="--no-rebuild" not in sys.argv)
-    print(("OK: backtest matches live" if o["ok"] else "MISMATCH: backtest and live differ - see data/tune/reconcile/latest.json")
+    match = not o["days_differing"] and not o["closed_trades_only_in_backtest"] and not o["closed_trades_only_in_paper"]
+    print(("OK: backtest matches live, data healthy" if o["ok"] else
+           ("DATA PROBLEM: backtest matches live, but some data is stale or blank" if match else
+            "MISMATCH: backtest and live differ") + " - see data/tune/reconcile/latest.json")
           + f" ({o['scans']} scans, {len(o['days_differing'])} days differ, backtest Rs {o['backtest_value']:,} vs "
-          f"paper Rs {o['paper_value']:,})", flush=True)
+          f"paper Rs {o['paper_value']:,}; stale results {len(o['stale_results'])}, blank ROE {len(o['blank_roe'])})",
+          flush=True)

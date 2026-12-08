@@ -1,5 +1,5 @@
 {
- "run": "2026-12-08 09:04",
+ "run": "2026-12-08 09:06",
  "scans": 46,
  "first": "2026-09-30",
  "last": "2026-12-07",
@@ -8,5 +8,7 @@
  "closed_trades_only_in_paper": [],
  "backtest_value": 1078412,
  "paper_value": 1078412,
+ "stale_results": [],
+ "blank_roe": [],
  "ok": true
 }

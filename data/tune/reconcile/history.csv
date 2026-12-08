@@ -1,2 +1,4 @@
 run,scans,days_differing,trade_diffs,backtest_value,paper_value,ok
 2026-12-08 09:04,46,0,0,1078412,1078412,True
+2026-12-08 09:05,46,0,0,1078412,1078412,False
+2026-12-08 09:06,46,0,0,1078412,1078412,True
