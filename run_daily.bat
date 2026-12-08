@@ -32,4 +32,8 @@ rem 3) Saturdays: refresh the comparison of other frameworks (app page "Other fr
 for /f %%d in ('powershell -NoProfile -Command "(Get-Date).DayOfWeek"') do set DOW=%%d
 if "%DOW%"=="Saturday" python -u -m canslim.fwtest > data\tune\frameworks\run.log 2>&1
 
+rem 4) Saturdays: does the backtest still match the live system scan by scan and trade by trade? Rebuilds the daily
+rem    backtest data first. Result in data\tune\reconcile\latest.json and a line in data\daily.log.
+if "%DOW%"=="Saturday" python -u -m canslim.reconcile >> data\daily.log 2>&1
+
 start "" C:\Project\asd\data\reports\latest.html

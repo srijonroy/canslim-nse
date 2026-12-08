@@ -1,0 +1,72 @@
+"""Does the backtest still behave exactly like the live system? (added 2026-12-08)
+
+The weekly-checks shortcut (Sept - Dec 2026) and several data bugs were only found by replaying the backtest over the
+live period and comparing. This does that every Saturday (run_daily.bat):
+  1. rebuilds the daily backtest data (data/cache/build_daily.pkl) so it includes the latest prices and results
+  2. for every stored live scan: the stocks passing all rules, live vs backtest
+  3. the paper portfolio's trades and value vs a backtest replay from the first scan (no cash interest, as paper)
+Writes data/tune/reconcile/latest.json and appends data/tune/reconcile/history.csv. Any difference is a bug in one
+of the two (or a data change since the scan) and must be explained before trusting either.
+
+usage: python -m canslim.reconcile [--no-rebuild]
+"""
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+from canslim import db, tune
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "tune" / "reconcile"
+
+
+def run(rebuild: bool = True) -> dict:
+    from canslim.exp import Ctx
+    if rebuild:
+        f = tune.CACHE / "build_daily.pkl"
+        if f.exists():
+            f.unlink()
+    ctx = Ctx(daily=True)
+    sc = ctx.score
+    c = db.connect()
+    live = pd.read_sql("SELECT date, symbol FROM snapshot WHERE n_fail = 0", c).groupby("date").symbol.apply(set)
+    days = []
+    for d, s in live.items():
+        if pd.Timestamp(d) not in sc.index:
+            days.append({"date": d, "issue": "no backtest data for this day"})
+            continue
+        b = set(sc.loc[d].dropna().index)
+        if b != s:
+            days.append({"date": d, "live_only": sorted(s - b), "backtest_only": sorted(b - s)})
+    first, last = min(live.index), max(live.index)
+    r = ctx.run(cfg=ctx.cfg(cash_yield=0.0), period=(first, last))
+    T = r.trades
+    bt = {(s, f"{pd.Timestamp(e):%Y-%m-%d}") for s, e in zip(T.sym, T.entry_date)} if len(T) else set()
+    P = pd.read_sql("SELECT symbol, entry_date, status FROM paper_trades", c)
+    pp_closed = {(s, e) for s, e, st in zip(P.symbol, P.entry_date, P.status) if st == "closed"}
+    paper_eq = c.execute("SELECT equity FROM paper_equity ORDER BY date DESC LIMIT 1").fetchone()
+    c.close()
+    bt_eq = float(r.equity.iloc[-1] * 1e6)
+    out = {"run": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"), "scans": len(live), "first": first, "last": last,
+           "days_differing": days, "closed_trades_only_in_backtest": sorted(bt - pp_closed),
+           "closed_trades_only_in_paper": sorted(pp_closed - bt), "backtest_value": round(bt_eq),
+           "paper_value": round(paper_eq[0]) if paper_eq else None}
+    out["ok"] = (not days and not out["closed_trades_only_in_backtest"] and not out["closed_trades_only_in_paper"]
+                 and paper_eq is not None and abs(bt_eq - paper_eq[0]) < 1000)
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "latest.json").write_text(json.dumps(out, indent=1))
+    h = OUT / "history.csv"
+    row = pd.DataFrame([{"run": out["run"], "scans": out["scans"], "days_differing": len(days),
+                         "trade_diffs": len(out["closed_trades_only_in_backtest"]) + len(out["closed_trades_only_in_paper"]),
+                         "backtest_value": out["backtest_value"], "paper_value": out["paper_value"], "ok": out["ok"]}])
+    row.to_csv(h, mode="a", header=not h.exists(), index=False)
+    return out
+
+
+if __name__ == "__main__":
+    o = run(rebuild="--no-rebuild" not in sys.argv)
+    print(("OK: backtest matches live" if o["ok"] else "MISMATCH: backtest and live differ - see data/tune/reconcile/latest.json")
+          + f" ({o['scans']} scans, {len(o['days_differing'])} days differ, backtest Rs {o['backtest_value']:,} vs "
+          f"paper Rs {o['paper_value']:,})", flush=True)

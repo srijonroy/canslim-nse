@@ -46,7 +46,7 @@ RULES = [
     ("Sales growth >= 20% or 2+ strong quarters", lambda r: (r.sales_yoy >= 20) or (r.streak >= 2)),
     ("3-year profit growth >= 15%/yr", lambda r: r.ttm_cagr3 >= 15),
     ("ROE >= 20%", lambda r: r.roe >= 20),          # tuned 2016-22 (book: 17%+), confirmed on 2023-26 hold-out
-    ("RS rating >= 80", lambda r: r.rs >= 80),
+    ("RS rating >= 80", lambda r: r.rs >= 80 * 0.99),   # rs is on a 0-99 scale; the backtest uses the 80th percentile (fixed 2026-12-08)
     ("Net profit margin up vs a year ago", lambda r: r.npm_chg > 0),   # book rule 6; adopted 2026-10-02 (booktest)
 ]
 
