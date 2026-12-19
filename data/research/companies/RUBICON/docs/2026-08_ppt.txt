@@ -1,0 +1,1309 @@
+
+
+--- page 1 ---
+ 
+ 
+ 
+  
+Rubicon Research Limited (formerly known as Rubicon Research Private Limited) | CIN: L73100MH1999PLC119744 
+ 
+Registered Office: Plot No. B-75, MedOne House, Road No. 33, Wagle Estate, Thane West, PIN – 400 604, Maharashtra, India 
+긒긓 +91-22-61414000 / 50414000 | 긼긽긾긿김 reachus@rubicon.co.in | 艒 www.rubicon.co.in 
+  
+ 
+Date: August 14, 2026 
+ 
+To, 
+BSE Limited 
+Listing Department 
+Phiroze Jeejeebhoy Towers  
+Dalal Street – Fort 
+Mumbai 400 001 
+Scrip Code: 544578 
+To, 
+National Stock Exchange of India Limited 
+Listing Department 
+Exchange Plaza, 5th floor, Plot no. C/1, G Block 
+Bandra Kurla Complex, Bandra (East),  
+Mumbai - 400 051 
+NSE Symbol: RUBICON 
+ 
+ISIN: INE506V01022 
+ 
+Sub: Investor Presentation 
+ 
+Dear Sir/Madam,  
+ 
+Pursuant to Regulation 30 of the SEBI (Listing Obligations and Disclosure Requirements) Regulations, 2015, 
+we are enclosing herewith the Investor Presentation dated August 14, 2026.  
+This intimation is also being uploaded on Company’s website and can be accessed at www.rubicon.co.in 
+under the Investors Section.  
+Kindly take the above information on record.  
+Thanking you, 
+Yours faithfully,  
+For Rubicon Research Limited  
+(Formerly known as Rubicon Research Private Limited) 
+ 
+ 
+ 
+Deepashree Tanksale 
+Company Secretary 
+M. No. A28132 
+ 
+Encl. as above 
+
+--- page 2 ---
+Rubicon Research Limited
+Investor Presentation
+Q1 FY 2026-27
+
+
+--- page 3 ---
+2
+Notice to reader
+This presentation may contain statements that constitute “forward-looking statements” within the meaning of applicable laws and regulations,
+including the Securities and Exchange Board of India (Listing Obligations and Disclosure Requirements) Regulations, 2015. These statements relate
+to the Company’s future business prospects, operations, financial performance, and the industry in which it operates. Forward-looking statements
+are based on current expectations, estimates, and projections about future events and are subject to risks, uncertainties, and assumptions that
+could cause actual results to differ materially from those expressed or implied.
+Such statements include, but are not limited to, statements regarding product development, regulatory approvals, manufacturing capabilities,
+market growth, business strategy, and future financial results. Words such as “anticipate,” “believe,” “expect,” “intend,” “plan,” “will,” “may,”
+“should,” “estimate,” “project,” and similar expressions are intended to identify such statements.
+The Company undertakes no obligation to publicly update or revise any forward-looking statements, whether as a result of new information, future
+events, or otherwise, except as required under applicable law. Readers are cautioned not to place undue reliance on these forward-looking
+statements, which speak only as of the date of this presentation.
+This presentation is for information purposes only and does not constitute or form part of an offer, solicitation, or recommendation to purchase or
+subscribe for any securities of the Company, nor should it be regarded as a substitute for the exercise of independent judgment. The Company, its
+directors, and its management accept no liability whatsoever for any loss arising from the use of, or reliance on, the information presented herein.
+This presentation is not intended to endorse, advertise, promote or recommend the use of any products that may be listed herein which are for
+representation purpose only. Any product information contained herein is not intended to provide complete medical information and is not
+intended to be used as an alternative to consulting with qualified doctors or healthcare professionals. Nothing contained herein should be
+construed as providing medical advice or recommendations and should not be relied on as the basis for any treatment related decision or action.
+
+--- page 4 ---
+Agenda
+Consolidated Financial Overview 4-13
+2 Company Overview
+3
+14-34
+1
+
+--- page 5 ---
+01 Consolidated Financial Overview
+
+--- page 6 ---
+5
+Q1 Financial Highlights (₹ millions)
+Revenue from 
+Operations
+ EBITDA
+ PAT
+5,343
+ 1,312
+ 848
+Q1FY27
+3,525
+ 797
+ 433
+Q1FY26
+51.6%
+ 64.6%
+ 95.8%
+Y-o-Y
+#Q1 FY27 Numbers include impact of consolidation post Arinna acquisition – Revenue of INR 128 Mn, contribution to EBITDA is not material.
+
+--- page 7 ---
+6
+Summary Income Statement
+% GrowthFY25FY26Q4 FY26% GrowthQ1 FY26Q1 FY27₹ in Million
+36.6%12,843 17,540 5,139 51.6%3,525 5,343 Revenue from Operations
+31.5%8,867 11,661 3,332 45.8%2,430 3,543 Gross Profit
+3,967 5,938 1,781 1,146 1,871 Operating Pre-R&D EBITDA
+30.9%33.9%34.7%32.5%35.0%Pre-R&D EBITDA (%)
+1,3251,935 594 355 580 R&D Expense
+10.3%11.0%11.6%10.1%10.9%R&D Expense (%)
+51.5%2,643 4,002 1,18763.2%7911,291Operating EBITDA (A)
+20.6%22.8%23.1%22.4%24.2%Operating EBITDA Margin (%)
+36 77 26 6 21 Other Income - recurring (B)
+52.3%2,6794,0801,21364.6%7971,312EBITDA ( A + B)
+20.9%23.3%23.6%22.6%24.6%EBITDA Margin %
+---36Other Income (one - off)*
+64.8%1,945 3,205 98785.3%596 1,104PBT
+83.6%1,344 2,467 768 95.8%433 848 PAT
+76.3%8.6815.314.6082.2%2.795.08EPS (Fully diluted)
+* Insurance claim received on goods lost in transit
+
+--- page 8 ---
+7
+Summary Balance Sheet 
+31-Mar-2630-Jun-26₹ in Million
+12,88813,913Total Equity
+2,594 3,272 Borrowings
+15,482 17,186 Sources of Funds
+5,726 7,966 Fixed Assets
+13337Net Non-current Assets / (Liabilities)
+7,290 7,458 •Inventory (At Cost)
+5,0875,915•Trade Receivables
+(6,214)(6,598)•Trade Payables & Other current Liabilities (net of assets)
+6,163 6,775 Net Working Capital
+12,02214,778Capital Employed
+3,460 2,408 Cash & Cash Equivalents
+15,48217,186Application of Funds
+126114Days of Net Working Capital
+36%36%ROACE (Annualized, pre-tax)
+Above ROACE is after considering capital employed in below mentioned areas which is pre-revenue /yet to materially contribute to returns:
+₹ in Million A. Pre-Revenue manufacturing site
+1,496 (i) Pithampur Plant
+282(ii) New manufacturing facility - CSN
+1,759B. Arinna
+3,537C. Total (A+B)
+• Consequent to closing the INR 1,759 Mn acquisition of Arinna, its Financials have also been consolidated as on 30-Jun’26 
+• Quarterly fluctuations led to improved NWCap of 114 days in Q1 FY27 vs 126 days for FY 26, but NWCap would normalize in the typical 125-130 days over coming quarters
+
+--- page 9 ---
+8
+Summary Cash Flow Statement
+FY2026Q1 FY2027₹ in Million
+Cash flows from operating activities:
+3,2051,104Profit before tax
+1,076286Non-Cash / Non operating items
+4,2821,390Operating cash flows before working capital changes
+(1,146)(937)Working Capital Changes
+3,135452Cash generated from operating activities
+(1,085)(167)Net Income tax paid
+2,050285*Net cash flow generated from operating activities
+(4,097)(1,412)^Cash flows used in investing activities
+2,831590Cash flows from / (used in) financing activities
+784(536)Net increase in cash and cash equivalents
+*Net Cash generated from Operating Activities for Q1FY27 was adversely affected by delay in receiving certain significant GST refunds, which post quarter end have begun to normalize and 
+hence commensurate benefit of this would be visible in operating cash flows of Q2FY27
+^ Includes utilisation of Bank Deposits of ₹ 705 Mn, acquisition of Arinna ₹ 1,759 Mn & Capex of ₹371 Mn
+
+--- page 10 ---
+9
+Q1 Performance Summary
+o 51.6% revenue growth YoY , broad based as 
+o Top 5 products – 39% of revenue in Q1 FY27 vs 39%/35%/30%/34% in Q4/Q3/Q2/Q1 FY26
+o Top 10 products – 55% of revenue in Q1 FY27 vs 57%/53%/51%/56% in Q4/Q3/Q2/Q1 FY26
+o Pricing continues to remain stable driven by our focus on specialty / differentiated products
+o Continue to see strong revenue visibility in coming quarters
+o USD revenue of $55 Mn for Q1 FY27 was up by 32% YoY ($42mn Q1 FY26). The slight sequential drop is 
+owing to tactical measures taken by the company with respect to gross margins as explained on next 
+slide. Q2 FY27 is tracking well for sequential USD revenue growth.
+o Cash flow from operations for the quarter is INR 285Mn*
+o Received 2 product approvals in Q1 FY27. Commercialisation rate continues to be strong as 88% of 
+approved products are commercialised
+o Specialty portfolio’s contribution to gross profit for the quarter is 36%. Specialty focus underpinned by a 
+robust pipeline. 
+Revenue Growth
+Cash Flow
+Approvals
+USD revenue
+*Net Cash generated from Operating Activities for Q1FY27 was adversely affected by delay in receiving certain significant GST refunds, which post quarter end have begun to normalize and 
+hence commensurate benefit of this would be visible in operating cash flows of Q2FY27
+
+--- page 11 ---
+10
+Q1 Performance Summary (continued)
+o GM% increased sequentially by 140bps to 67.7% (vs 66.3% in Q426), despite sharp sequential increase in
+key input costs (owing to prevailing geopolitical situation). In Q3FY26 update, we had flagged off that
+stronger than anticipated revenue traction coupled with own manufacturing capacity constraint was
+leading to larger reliance on outsourced manufacturing which was pressuring GM% and the Company
+was evaluating various tactical measures in response to this. Further to this, and in preparation of the
+strong revenue traction in the coming quarters, the Company tactically gave up some relatively lower
+margin business which led to a marginal sequential drop in US revenues. This prepares us better
+w.r .t mix of own vs outsourced manufacturing reliance in light of the strong revenue traction expected
+over coming quarters.
+o Operating EBITDA rose to 24.2% compared to 23.1% in sequential quarter, which is despite sharp
+sequential increase in certain costs owing to prevailing geopolitical situation as well as sequential
+increase in employee costs owing to impact of annual increments which take effect in Q1 of each FY . For
+the remaining three quarters of FY27, we would like to call out some specific costs which would impact
+EBITDA margins such as ESOP costs of new ESOP scheme, Arinna upfront growth-enabler costs, pre-
+revenue costs at New Jersey and Pithampur plant etc., despite which, against our earlier guidance of
+Operating EBITDA margins being in 22-23% range, we are now comfortable to revise this upwards by
+stating that for FY27 as a whole, Operating EBITDA margins would hold at least 23%.
+Gross Margin
+and 
+EBITDA
+
+--- page 12 ---
+11
+New Manufacturing sites
+Pithampur
+o We had informed stock exchanges on 3rd July 2026 that US FDA had conducted an unannounced
+inspection of Pithampur facility, and issued a form 483 containing 2 procedural observations. We had
+also stated that we were confident of successfully concluding this evaluation in a timely manner. In that
+regard, we are happy to state that the Company has already filed an appropriate response with USFDA,
+and has received USFDA's approval of a regulatory filing post the said inspection. We are hence on track
+for ramp up of commercial operations at this facility from Q1CY27 as guided before.
+o We recently acquired a USFDA approved manufacturing facility in East Brunswick, New Jersey for $2.9
+Mn in a court-supervised competitive bid process u/s 363 of US Bankruptcy Code. This acquisition gives
+us a first US manufacturing footprint that is about the same size as our facility at Satara.
+o Site has been USFDA inspected for over a decade with 3 successful inspections including the recent
+inspection in May-26 (i.e. A month before our closing the acquisition). The inspection resulted in a
+Form 483 issuance with 6 observations which we had announced were largely procedural in nature and
+unrelated to data integrity and we had also announced that the previous owner had responded to
+these within the prescribed time, based on which we were expecting a successful conclusion of this
+evaluation in a timely manner . We are now happy to announce that the USFDA website now reflects
+VAI status for this facility bearing testimony to successful conclusion of this evaluation.
+o In addition to a strong USFDA inspection history, the site shares a wall with our US distribution center
+operated by our subsidiary AimRx which enables a unique opportunity for efficient expansion
+o This site will focus on our specialty and high value products as well as demand from US Govt.
+departments. We are targeting commercialisation in CY 2027 after implementing our quality systems.
+New Jersey
+
+--- page 13 ---
+12
+5,399 
+9,691 
+13,458 
+12,024 
+2,999 
+8,398 
+2,930 
+12,621 
+3,764 
+17,222 
+8,398 
+20,422 
+FY21 FY24 FY22 FY25 FY23 FY26 FY24 FY27
+R&D spends and their impact on revenue growth
+o R&D expenses were 10.9 % of consolidated operating revenue for Q1 FY27
+o R&D spend is a lead indicator of future revenue in our business
+o We measure R&D productivity as incremental revenue to lagging total R&D spend (given typical timeline involved for R&D spend to 
+translate into revenues)
+o Incremental revenue multiple on lagging R&D spend has been on an increasing trend as explained below
+o We had guided for INR 5,000 Mn+ R&D spend over 9 quarters i.e. FY26 + FY27 +Q1FY28 (fully expensed through P&L)-- We are on 
+track to achieve this guidance as the total cumulative R&D spend over 5 of these 9 quarters till date is INR 2,515 Mn
+o Coupled with our expectation of R&D productivity remaining at similar levels as above, this provides strong visibility for FY29/30 & 
+beyond
+Revenue 
+R&D spend 
+(FY 20+FY21
++Q1FY22)= 
+1,654 Mn
+3.3x
+R&D spend 
+(FY 21+FY22
++Q1FY23)= 
+2,379 Mn
+4.1x
+R&D spend 
+(FY22+FY23
++Q1FY24)= 
+2,261 Mn
+5.9x
+Incr. 
+Rev
+Incr. 
+Rev
+Incr. 
+Rev
+R&D spend 
+(FY23+FY24
++Q1FY25)= 
+2,187 Mn
+5.5x^ Incr. 
+Rev
+*Arithmetic annualization of Q1FY27 revenue 
+excluding Arinna
+*
+^5.5x is based on arithmetic annualization of Q1FY27 revenue (ex-Arinna), and this multiple will expand further during course of FY27 as revenue ramps up during the remaining quarters
+
+--- page 14 ---
+13
+Strengthening Key Leadership 
+To strengthen company’s key leadership and enhance management bandwidth, the Board of directors has 
+approved the following changes in the leadership team 
+Nitin Jajodia is currently CFO of the company. He will move to an operating / business 
+role as Chief Commercial Officer (CCO) upon successful transition of CFO role to Rohit 
+Saraogi. Nitin joined the company in 2021 as CFO, but ever since, he has additionally 
+played a very key role in business & commercial functions. Hence his planned transition 
+into the role of CCO, as mentioned, is significant step as the company prepares for its 
+new phase of growth in the coming years.
+Rohit Saraogi has joined the company as CFO (Designate).He has strong prior experience 
+and track record in companies like Marico, Reckitt Benckiser, United beverages Ltd, SH 
+Kelkar ltd & Vini cosmetics. He will be a valuable addition to the leadership team.
+
+
+--- page 15 ---
+02 Company Overview
+
+--- page 16 ---
+15
+Rubicon Research – At a Glance
+An R&D driven, 
+formulations 
+manufacturing and 
+marketing company 
+focused on 
+regulated markets
+Specialty products, 
+drug-device 
+combinations and 
+complex generics
+Full Spectrum 
+Capabilities
+Wide basket of 78 
+active ANDAs and 8 
+active NDAs 
+approved across 
+multiple therapies1
+Robust Pipeline of 
+products under 
+review with US FDA 
+and under 
+development
+Sales and marketing 
+capabilities for 
+branded and non-
+branded products in 
+the US market
+Branded, Specialty 
+& Complex 
+Generics Portfolio
+Specialty products delivered 
+gross profit of INR 1,272 Mn-
+being 36% of total gross 
+profit in Q1 FY27
+4 branded products with 
+no AB rated generic 
+alternatives1
+Experienced Leadership
+Founded by seasoned professionals 
+with extensive leadership experience in 
+research and commercial operations
+Experienced senior management team 
+with industry expertise
+Robust 
+Manufacturing 
+Sites & R&D 
+Capabilities
+4 manufacturing sites for oral 
+solids, oral liquids, ointment
+and drug-device combination 
+nasal spray products 
+2 USFDA inspected 
+R&D facilities across 
+India and Canada
+• Ambernath & Satara sites 
+inspected by multiple global 
+regulators, including USFDA
+• Pithampur & New Jersey site
+recently inspected by USFDA
+Five approved nasal spray
+drug-device combination
+1. As of June 30, 2026
+
+--- page 17 ---
+16
+Our Evolution from a service provider to a specialty products company
+CDO
+1999-2008
+• Contract development services
+• Purely fee-for-service
+CDMO
+2009-13
+• Small volume manufacturing
+• Development & Out-licensing 
+Own ANDA 
+revenues
+2014-21
+• Sales via third party distributor
+Own front-end + Specialty products
+2022 onwards • Direct customer relationships
+Branded Specialty Products 
+2024 onwards
+Drug Device Combinations
+2023 onwards • Intra-nasal sprays
+Specialty products defined as those where Rubicon has 0 or at most 1 
+competitor for a period of at least 1 year from launch of its product
+
+--- page 18 ---
+17
+Leadership and Pivots: Consistently moving up the value chain 
+Pratibha Pilgaonkar *
+Founder
+• Led R&D at Sun Pharma & SPARC
+• Led India R&D at Ciba (Novartis)
+Narendra Borkar
+• Set up and scaled Sun, Aurobindo 
+and McLeods’ US formulations
+• Led Ciba (Novartis) in India
+Parag Sancheti *
+• Economist and management 
+consultant
+• Previously with Tata Strategic 
+Management Group
+Led Sun 
+Pharma’s US 
+market foray 
+and portfolio 
+development in 
+the late 1990’s 
+Products & IP
+ Specialty &
+Drug-Device
+2014
+42
+101
+2019
+154
+100
+2025
+1,288
+200
+Head of Strategy ED & CEO
+MD
+Chairman, US
+2012
+35
+96
+Contract
+Development Services
+CDMO + 
+licensing
+1999
+Annual revenue 
+(INR Cr)
+R&D team
+2009
+15
+73
+CEO
+Mentor
+* Promoter family holding over 25% equity since 2016, 
+diluted to c24% due to IPO primary raise. 
+Promoters did not participate in IPO-OFS
+2026
+1762
+240+
+
+--- page 19 ---
+18
+Decadal Financial Performance
+FY26FY25FY24FY21FY19FY17FY15₹ in Million
+17,54012,8438,5393,1471,538489392Revenue from Operations
+11,6618,8675,5642,476937-12*-50*Gross Margin 
+5,9383,9672,6181,863698105128Operating EBITDA Pre R&D 
+34%30%31%59%45%22%33%• % of Operating Revenue
+1,935 1,3251,0729463851917R&D Expense 
+11%10%13%30%25%4%4%• % of Operating Revenue 
+4,002 2,6431,54691731486111Operating EBITDA 
+23%21%18%29%20%18%28%• % of Operating Revenue  
+2,4671,3449103071841227Net Profit after Tax 
+36%30%21%20%14%3%10%ROACE %** 
+* Gross margin is on product sales which represented a small proportion of total sales in FY15 and FY17, the majority being services income
+** Pre tax, on Average Capital, excluding Cash in hand
+
+--- page 20 ---
+19
+Ability to rapidly move strategies from the drawing board to the P&L
+Case study: drug-device combination capabilities
+Identified intra-nasal 
+drug delivery as a 
+growth area
+• Targeted drug 
+delivery
+• Rapid onset of 
+action
+• Potential for CNS 
+application
+• Limited 
+competition
+Expect to benefit from an early mover advantage coupled with captive supply chain
+Jul 2019
+Development
+(Planned to build 
+capability in-house)
+Manufacturing
+(Planned to 
+outsource to CMOs)
+Learnings
+• Limited talent pool for 
+nasal and drug-device 
+products in India
+• Good talent pool in US & 
+Canada
+• Characterization 
+capabilities important
+• Engagement with CDMOs 
+indicated high cost –
+impacting long term 
+competitiveness
+• CDMO space was expected 
+to see buyout activity –
+borne out with the 
+subsequent transactions of 
+Summit, Renaissance and 
+Catalent
+• De-risked model with own 
+and CMO sites
+2020
+Acquired Impopharma – a 
+nasal & inhalation product  
+development company in 
+Toronto, Canada
+2022
+• First nasal spray 
+product filed with 
+US FDA
+2024 | 2025
+• Successful FDA 
+inspections of unit dose 
+and multi dose filling 
+facilities – paving the 
+way for commercial 
+launch 
+• 5 products approved, 
+others in pipeline
+• Most recent nasal 
+approvals – Fluticasone 
+Propionate nasal spray 
+(both Rx and OTC)
+• Nasal sprays Rx 
+market 3 players / 
+>50m units / $400m 
+gross
+• First Rx approval in 
+15+ years
+• Fast growing OTC 
+opportunity
+2023
+• First USFDA approval 
+(from CMO site)
+1 of only 7 
+nasal approvals 
+granted in 2023
+• Signed supply 
+partnerships with 
+multiple device 
+suppliers to de-risk 
+pipeline
+• Commissioned one 
+of the largest single-
+site nasal spray 
+capacities in the 
+world with state-of-
+the-art, fully 
+automated European 
+filling lines for unit 
+dose and multi dose 
+sprays
+
+
+--- page 21 ---
+20
+Moats around the business - Compliance
+Consistent regulatory track record, underpinned by a robust quality culture
+1
+Most recent FDA inspections – Pithampur with two 483s (response submitted), Canada R&D in April 2026 and Thane R&D HQ in March 2025, 
+each with zero observations
+Jul 16
+OSD
+NAI
+Nov 17
+OSD
+NAI
+Oct 19
+OSD
+VAI
+EIR 60 days
+Nov 24
+Unit-dose
+nasal spray
+NAI
+Mar 24
+Multi-dose 
+nasal spray
+NAI
+Ambernath site
+(OSD, nasal)
+• 14,000 m2 cGMP site just outside Mumbai
+• One of the largest single-site nasal spray 
+capacities in the world
+• Other regulatory approvals include EU, 
+South Korea, Turkey, Cambodia, ZaZiBoNa
+• 4,050 m2 cGMP site 200 km from Mumbai
+• Acquired from Cipla in 2021
+• Never offered for FDA inspection from 1996-2021
+Jan 23
+OSD
+VAI
+EIR 45 
+days
+Jan 23
+Oral 
+liquid
+VAI
+EIR 60 
+days
+Mar 15
+OSD
+VAI
+EIR 90 days
+Apr 13
+OSD
+VAI
+EIR 60 days
+Jul 26
+OSD
+EIR 
+awaited
+Pithampur site
+(oral solids)
+• 16,000 m2 cGMP site just outside Indore
+• Acquired from Alkem in 2025
+Satara site
+(oral liquids)
+
+--- page 22 ---
+21
+Identify incentives for companies 
+with pro-active quality 
+management practices vs those 
+merely compliance focused 
+Minimize risks to product 
+availability to assure reliable 
+market supply
+Moats around the business - Compliance
+Deep engagement with the US FDA – Shaping future regulation
+1
+US FDA’s Quality Management Maturity (QMM) Program
+FDA’s Center for Drug Evaluation and Research (CDER) program to promote quality management 
+maturity (QMM) at drug manufacturing establishments in order to:
+Identify areas where quality 
+management practices can be 
+enhanced and provide suggestions for 
+growth opportunities
+Recognize establishments that 
+have advanced quality 
+management practices 
+Foster a strong quality 
+culture mindset
+One of only
+9 sites across 
+innovators and 
+generics selected 
+globally to 
+participate in
+this program in 
+2024
+
+
+--- page 23 ---
+22
+Moats around the business – Market Share Execution
+Successfully built leading positions even as a late entrant in mature, competitive products
+1. Number of marketing companies with more than 1%  volume market share          Market share rank
+Source: IQVIA data
+If the launch of the product was prior FY20, FY20 has been taken as the base year because of data availability; Volume market share has been used because values do not reflect company-specific rebates
+Proven execution capability is a force multiplier in first-mover / early entrant opportunities
+Metoprolol Tartrate (CVS)
+0%
+37.3%
+48.0%
+Launch Year FY20 FY25 FY26
+% of  Volume  Market Share
+Competitors1: 6 6
+1st
+2
+Baclofen (CNS)
+0%
+35.3% 33.9%
+Launch Year FY20 FY25 FY26
+% of  Volume  Market Share
+Competitors1: 7 10
+1st
+Carbidopa Levodopa (CNS)
+0%
+18.7%
+24.6%
+Launch Year FY23 FY25 FY26
+% of  Volume  Market Share
+Competitors1: 5 5
+1st3rd
+Diclofenac Potassium (Analgesics)
+0%
+29.6%
+32.6%
+Launch Year FY22 FY25 FY26
+% of  Volume  Market Share
+Competitors1: 6 6
+1st1st
+Cyclobenzaprine Hydrochloride (CNS)
+0%
+32.5% 34.8%
+Launch Year FY19 FY25 FY26
+% of  Volume  Market Share
+Competitors1: 6 8
+1st1st
+Lidocaine Hydrochloride (Anesthesia)
+0%
+38.8% 35.1%
+Launch Year FY24 FY25 FY26
+% of  Volume  Market Share
+Competitors1: 5 5
+1st2nd
+1st
+4
+1st
+8 4
+3 6 3
+IPO IPO IPO
+IPOIPO IPO
+
+--- page 24 ---
+23
+Moats around the business – Portfolio Selection
+Proprietary algorithm for product selection that combines science and economics
+3
+Development 
+pipeline
+Demand trends, 
+patient demographics, 
+competitive scenario
+Technical & IP 
+feasibility, unit 
+economics, supply 
+chain risk
+Prioritization and 
+ongoing reevaluation
+Nuanced portfolio strategy reflected in sustained market economics 
+8.0%
+-11.2%
+1.3%
+21.8%
+-0.1%
+-5.2%
+Rubicon's Portfolio
+Cardiovascular
+Alimentary Tract and Metabolism
+Oncology
+Nervous System
+Industry Average
+US Generics Price Erosion by Therapy Area, FY22-25 (Source: Frost & Sullivan)
+Our product portfolio saw an average unit price increase of + 8.0% 
+between FY22-25, against overall industry erosion of -5.2%
+88% of all approved products have been commercialized
+
+--- page 25 ---
+24
+Moats around the business – Efficient R&D
+ROI driven approach across the development lifecycle
+R&D expenses are fully charged to P&L (no capitalization of self generated intangibles)
+Product selection drives longevity of lifecycle and returns on R&D spend
+o Company strives to maintain similar R&D productivity in the coming years which coupled with total expected R&D spend of 5,000 Mn+ in 
+FY26+FY27+Q1FY28 gives strong visibility for FY29/30 & beyond
+o R&D is a lead indicator of future revenues 
+4
+5,399 
+9,691 
+13,458 
+12,024 
+2,999 
+8,398 
+2,930 
+12,621 
+3,764 
+17,222 
+8,398 
+20,422 
+FY21 FY24 FY22 FY25 FY23 FY26 FY24 FY27Revenue 
+R&D spend 
+(FY 20+FY21
++Q1FY22)= 
+1,654 Mn
+3.3x
+R&D spend 
+(FY 21+FY22
++Q1FY23)= 
+2,379 Mn
+4.1x
+R&D spend 
+(FY22+FY23
++Q1FY24)= 
+2,261 Mn
+5.9x
+Incr. 
+Rev
+Incr. 
+Rev
+Incr. 
+Rev
+R&D spend 
+(FY23+FY24
++Q1FY25)= 
+2,187 Mn
+5.5x
+Incr. 
+Rev
+*Arithmetic annualization of Q1FY27 revenue 
+excluding Arinna
+*
+
+--- page 26 ---
+25
+US specialty play - combines strong development capabilities with economic research 
+• Specialty products defined as those with 0 or 1 competitor for at least 1 year from launch 
+– Specialty classification linked only to competitive intensity that impacts ability to price – and 
+not product complexity or regulatory pathway
+• Addressing unmet needs validated via extensive physician + payer research to assess expected 
+reimbursement and coverage levels
+• Therapy discipline enables higher ROI on sales efforts with multiple opportunities targeting the 
+same prescriber audience
+Validus Pharmaceuticals (100% subsidiary) – platform for branded CNS launches in the US
+CNS prescriber coverage in the 
+eastern and southern US -
+provides the ability to 
+generate scripts and generate 
+insights on patient needs to 
+shape product pipeline
+Licensed in 43 states with 
+products distributed via 
+specialty channels and all major 
+US wholesalers – ability to 
+provide broad reach for new 
+branded launches from day 1
+Increasing gross profit share of
+specialty products
+Specialty
+Products: 3
+Gx
+Specialty
+2,289 
+342 
+FY2023
+13%
+7,894 
+3,767 
+21
+FY2026
+27%
+contributed 36% of gross profit in Q1 FY27
+INR Mn
+Specialty business is profit positive at
+group level
+3,767 3,108 
+659 
+Specialty Gross Profit Validus Opex Specialty Contribution
+FY2026
+INR Mn
+Validus standalone financials are not representative of specialty 
+segment due to transfer pricing rules vis-à-vis Rubicon India
+Deploying specialty product cash flows to build a strong branded platform
+
+--- page 27 ---
+26
+Validus – capability building ahead of branded specialty
+products launch
+Buildout and expansion costs fully captured in the consolidated P&L
+Wider patient access and deeper payer and 
+PBM relationships
+Expanded and focused HCP coverage with 
+own field force + digital marketing initiatives
+Augmenting logistics and 
+distribution capabilities
+HCP coverage in select territories 
+via contract field force
+Commercial and operations 
+team + support systems
+Licensed to market products 
+in 43 US states
+
+--- page 28 ---
+27
+Moats + disciplined capital allocation driving industry-leading  
+capital efficiency
+Sources of funds and deployment – FY2020 to IPO in October 2025 (₹ Millions)
+FY26FY2025FY2024
+36%30%21%ROACE (pre-tax)
+4,963 
+6,712 
+6,526 
+R&D
+Working
+Capital
+Capex
+1,149 
+4,745 
+12,307 
+Equity Debt Internal accruals
+• Limited equity capital raised:
+ Only USD ~25 million since 
+inception (1999) till IPO in Oct’25 
+ Only INR 1,149 million (USD ~15 
+million) equity raised from FY2020 
+till IPO
+• Entire R&D spend and most of growth 
+investments funded by internal accruals 
+• Debt financing mainly for working capital
+
+--- page 29 ---
+28
+Approvals, Sales and Distribution
+Number of ANDAs approved
+Number of products commercialized
+28
+55 66 77 76
+FY23 FY24 FY25 FY26 Q1 FY27
+…Reduction in Product Concentration
+12 14 12 12
+2
+FY23 FY24 FY25 FY26 Q1 FY27
+88% 
+commercialization 
+rate in the US as of 
+30 Jun 2026
+(76 of 86)
+88% 
+commercialization 
+rate in the US as of 
+30 Jun 2026
+(76 of 86)
+56% 46% 38% 34% 39%
+77% 68% 59% 53% 55%
+FY23 FY24 FY25 FY26 Q1 FY27
+Top 5 products Top 10 products
+86 Active approved 
+products as of 
+30 Jun 2026
+86 Active approved 
+products as of 
+30 Jun 2026
+Steadily broad-based 
+portfolio and growth 
+over time
+Steadily broad-based 
+portfolio and growth 
+over time
+US Sales and marketing companies (wholly owned subsidiaries)
+Established marketing, sales, and 
+distribution platform in the US 
+markets non-branded 
+prescription products to 
+customers who include 
+wholesalers, group purchasing 
+organizations and pharmacy 
+chains.
+Sales and marketing platform for 
+Rubicon’s branded prescription 
+products.
+As of 31 Mar 2026, Validus 
+markets 4 brands that have no 
+US FDA approved substitutable 
+generics. 
+
+--- page 30 ---
+29
+Efficient use of infrastructure reflected in Fixed Asset Turnover 
+ Capacity optimization through planning and 
+cost-effective debottlenecking
+ Proprietary process technologies that enable 
+consistency and reduce batch times
+ Large batch sizes enabled by continuous focus 
+on manufacturing efficiency and innovation –
+enabling reduced down-time
+ Increasing contribution of specialty products 
+driving higher revenue per unit
+ Pithampur acquisition in FY2026 & CSN – yet to 
+be commercialised
+1,463 1,741 2,073 2,326 
+3,294 
+4,241 
+2.0x
+2.2x
+4.0x
+4.6x 4.3x
+3.9x
+ 0.1
+ 0.6
+ 1.1
+ 1.6
+ 2.1
+ 2.6
+ 3.1
+ 3.6
+ 4.1
+ 4.6
+ -
+ 500
+ 1,000
+ 1,500
+ 2,000
+ 2,500
+ 3,000
+ 3,500
+ 4,000
+ 4,500
+ 5,000
+FY 2022 FY 2023 FY 2024 FY 2025 FY 2026 Q1 FY27
+ Net Fixed Assets (average) Fixed Assets Turnover
+
+--- page 31 ---
+30
+Manufacturing capabilities
+Robust platform with substantial headroom for expansion
+USFDA inspected 
+Manufacturing SitesDosage FormsManufacturing 
+Excellence
+• High Level of Digitization – Paperless Operation target by 2026
+• Quality Management, Document Management and Maintenance 
+Modules already implemented
+• Manufacturing and Laboratory Operations under way 
+• Automated machinery with recipe-based working to ensure consistency and 
+efficiency in manufacturing/ testing operations 
+• Operational Dashboards and Real Time Analytics enable pro-active 
+approach to OTIF achievement 
+Oral Solids – Over 6 Bn units per 
+year
+Tablets, Capsules, Powders in 
+bottles, blisters or sachets
+Nasal Sprays – Over 50 Mn vials 
+per year
+Solutions and Suspensions in Multi 
+Dose and Unit Dose Presentation
+Ambernath
+Oral Liquids – Solutions and 
+Suspensions
+High Potent including Oncology 
+Unit Dose Cups
+Nasal Sprays - Solutions and 
+Suspensions in Multi Dose Format
+Satara
+Indore
+Oral Solids 
+- Tablets, Capsules, Powders in 
+bottles, blisters or sachets
+- Hormones / Steroids
+- High Potency, incl Oncology
+Topicals - creams and ointments in 
+tubes
+Pithampur, Indore
+Oral Solids 
+- Tablets, Capsules, Powders in 
+bottles, blisters or sachets
+Oral Liquids
+- Solutions and Suspensions
+East Windsor, NJ
+
+
+--- page 32 ---
+31
+R&D engine driving growth
+Wide ranging capabilities with deep expertiseTeam of over 
+180+ 
+professionals
+>210 scientists and > 40 regulatory 
+professionals in a matrix structure
+Experienced R&D leadership with no 
+key-man dependence
+Subject matter experts in chosen focus 
+areas
+Capabilities for 
+differentiated 
+dosage forms
+• Immediate and Modified Release formats
+• Oral Solutions, Suspensions, Concentrates and Oral BFS products
+• Solutions, suspensions and gels with mono actives or fixed dose 
+combinations
+• Preservative-free dosage forms
+• Aseptically manufactured and terminally sterilized Solutions, 
+Suspensions, Emulsions
+• Lyophilized Injectables, Vials, PFS, Autoinjectors 
+• Nasal sprays, nebules, dry powder inhalers, pressurized metered 
+dose inhalers
+• Specialty and generic products for indications  in CNS, Opioid 
+Abuse, Asthma, COPD and other Neural Disorders
+USFDA inspected 
+R&D centres in India 
+& Canada
+• 35,000 sft facility in Thane 
+• 3 separate laboratories for general, 
+sterile and potent compounds
+• Wide dosage capabilities - oral, 
+injectable, ophthalmic, topical
+• 13,000 sft nasal & inhalation center 
+of excellence in Toronto
+• In-house analytical and 
+characterization capabilities for drug-
+device combinations
+March 2025, Zero 483s April 2026, Zero 483s
+
+--- page 33 ---
+32
+M&A initiatives have focused on adding new capabilities
+Validus 
+Pharmaceuticals LLC 
+(FY 2024)
+• Portfolio of 10 
+NDA-approved 
+products, including 
+Equetro for CNS 
+therapy at the time 
+of acquisition
+• CVS products 
+include Lopressor® 
+and Lotensin HCT®
+Impopharma Canada 
+Ltd. 
+(FY 2020)
+• Ontario based 
+development 
+center for drug 
+device nasal spray 
+products
+• US FDA & Health 
+Canada inspected
+Development
+Meditab’s Satara 
+manufacturing site 
+(FY 2022)
+• Oral liquids 
+manufacturing 
+facility in 
+Maharashtra
+• Accredited by 
+MHRA UK and TGA 
+Australia 
+• Inspected by the 
+USFDA in January 
+2023
+Manufacturing
+AimRx 3PL LLC 
+(FY 2026)
+• US based provider 
+of logistics services 
+to pharmaceutical 
+companies with a 
+warehouse in East 
+Brunswick, NJ 
+• Licensed to 
+distribute 
+prescription 
+pharmaceuticals in 
+45 states
+Logistics & Distribution
+Alkem’s Pithampur 
+manufacturing site 
+(FY 2026)
+• US FDA inspected 
+production facility 
+for steroids, 
+hormones and high 
+potency products 
+• Total plot area of 
+125,000 m2 with 
+built up area of 
+approx 16,000 m2
+Manufacturing
+Arinna Lifesciences 
+Ltd.
+(April 2026)
+• CNS focused India 
+formulations 
+company
+• 60 Brands (CNS 
+Portfolio)
+• ~160 sales reps
+• 3 Sales divisions
+• 5,000+ Pharmacies 
+and 600+ stockists
+• 4000 active 
+prescribers
+India Formulations
+InvaTech’s New 
+Jersey manufacturing 
+site
+(July 2026)
+• US FDA inspected 
+formulation facility 
+for oral solids & 
+liquids.
+• manufacturing 
+footprint size 
+similar to Satara
+• Adjacent to our 
+AimRx distribution 
+facility
+Manufacturing
+Sales & Marketing
+
+
+--- page 34 ---
+33
+Rubicon Acquires First US Manufacturing Facility - InvaTech Pharma Solutions LLC
+$ DEAL SNAPSHOT
+Enterprise Value: USD 2.9 million
+Structure: Section 363 (US Bankruptcy Code) court-supervised
+competitive bid; AdvaGen Holdings, Rubicon's wholly owned
+subsidiary, was the successful bidder
+Assets Acquired: Facility, lease, equipment, records, and permits at
+the East Brunswick, NJ site; AdvaGen also entered a long-term lease
+Scope: No product approvals or filings included; facility size is
+comparable to Rubicon's Satara plant
+Closing: Facility taken over on 21 July 2026
+FACILITY PROFILE
+Manufactures oral solid and oral liquid formulations
+USFDA-inspected for over a decade with 3 successful inspections
+May 2026 unannounced USFDA inspection led to a Form 483 with 6
+largely procedural observations, unrelated to data integrity;
+InvaTech has completed corrective actions
+Shares a wall with Rubicon's US distribution center (subsidiary
+AimRx), enabling efficient expansion
+STRATEGIC RATIONALE
+WHY
+1 First US manufacturing footprint, complementing Rubicon's branded 
+and specialty product portfolio
+2 Greater proximity to customers; enhanced agility and resilience in 
+the global supply chain
+3 Site to focus on specialty, high-value products and US government 
+demand
+4 Manufacturing expected to commence in CY2027 after QMS 
+implementation; significant capex planned over the next 3 years
+AIMRx 3PLAIMRx 3PL InvaTech PharmaInvaTech Pharma
+
+--- page 35 ---
+34
+Board of Directors
+Venkat Changavalli l Independent Director
+ Experience in the pharmaceutical sector
+ Previously associated with Lupin Laboratories, Star Textile Engineering Works, Patel 
+Roadways and  Drachem Specialty Chemicals
+Milind Patil l Independent Director
+ Experienced finance professional with pharma industry experience
+ Previously associated with Pfizer, Novartis Healthcare, Johnson and Johnson and 
+Siemens
+Pratibha Pilgaonkar l Managing Director
+ Focus primarily on the growth of R&D activities 
+ Promoter, with 25 years of experience at Rubicon
+ Previously associated with Sun Pharmaceutical Advanced research Center , Wyeth 
+Laboratories, Hindustan CIBA – GEIGY.
+Parag Sancheti l Executive Director & CEO
+ Responsible for providing the organizational leadership and formulating the growth 
+strategy
+ 12 years at Rubicon.
+ Previously associated with Aavishkaar Venture Management Services and Tata 
+Strategic Management Group
+Shantanu Rastogi l Non-Executive (Nominee) Director
+ Experience in the financial services, technology, healthcare and consumer sectors
+Pradnya Saravade l Independent Director
+ Medical doctor, having done her MBBS and MS (General Surgery) & former 
+IPS officer
+ Independent Director of Jio Finance Ltd & Jio Payments Bank
+Varun Talukdar l Non-Executive (Nominee) Director
+ Experience in the finance sector.
+ Previously associated with Bank of America Securities, Lehman Brothers Holdings 
+and Premji Invest
+K G Ananthakrishnan l Independent Director
+ Experience in the pharmaceutical sector.
+ Previously associated with Pfizer India, Pharmacia & Upjohn India and Schering 
+Plough India
+
+
+--- page 36 ---
+Thank You
+Registered office: MedOne House, Plot No B75
+Road No 33, Wagle Estate
+Thane 400604, India
+Investor Contact: investors@rubicon.co.in
