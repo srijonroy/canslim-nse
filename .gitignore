@@ -17,6 +17,9 @@ data/prices/*.bf
 # instead -- see canslim/datapack.py. data/prices_version.txt (tracked) says which zip the app expects.
 data/prices/
 
+# the website's downloaded copy of the database (canslim/datapack.py)
+data/live/
+
 # logs
 *.log
 

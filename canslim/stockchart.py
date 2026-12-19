@@ -87,10 +87,13 @@ def results(sym: str) -> pd.DataFrame:
 
 
 def layers(sym: str, picks: pd.DataFrame | None = None, paper: pd.DataFrame | None = None,
-           holdings: pd.DataFrame | None = None) -> dict:
+           holdings: pd.DataFrame | None = None, picks_trades: pd.DataFrame | None = None,
+           nolimit_trades: pd.DataFrame | None = None, trail_trades: pd.DataFrame | None = None) -> dict:
     """Everything the app's chart draws for one stock (full history; the page picks the visible window).
 
-    picks: CAN SLIM list rows (date, symbol) for all scan dates; paper: paper_trades rows; holdings: holdings rows.
+    picks: CAN SLIM list rows (date, symbol) for all scan dates; paper: paper_trades rows (portfolio with
+    sell rules); holdings: holdings rows; picks_trades: rows of the portfolio that holds exactly the list;
+    nolimit_trades / trail_trades: rows of the experimental portfolios (canslim/nolimit.py).
     Returns t/o/h/l/c/e20/e200 (price), v/v50/heavy (volume), rs (price / Nifty 500, rebased), markers (signals,
     results, RS-leads), lines (pivot, buy zone, your buy prices) and base (text)."""
     df = ohlcv(sym)
@@ -132,11 +135,14 @@ def layers(sym: str, picks: pd.DataFrame | None = None, paper: pd.DataFrame | No
                 mark(sig, d, True, "List")
             elif d not in on and prev in on:
                 mark(sig, d, False, "Off list")
-    if paper is not None and len(paper):
-        for r in paper[paper.symbol == sym].itertuples():
-            mark(sig, r.entry_date, True, "Paper")
+    for label, tr in (("Picks", picks_trades), ("Rules", paper), ("No limit", nolimit_trades),
+                      ("Trail", trail_trades)):  # paper portfolios
+        if tr is None or not len(tr):
+            continue
+        for r in tr[tr.symbol == sym].itertuples():
+            mark(sig, r.entry_date, True, label)
             if r.status == "closed" and pd.notna(r.exit_date):
-                mark(sig, r.exit_date, False, f"Paper {r.ret:+.0%}")
+                mark(sig, r.exit_date, False, f"{label} {r.ret:+.0%}")
     if holdings is not None and len(holdings):
         for r in holdings[holdings.symbol == sym].itertuples():
             mark(sig, r.buy_date, True, "You")

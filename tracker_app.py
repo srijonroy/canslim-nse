@@ -11,6 +11,7 @@ from datetime import date
 from pathlib import Path
 
 import pandas as pd
+import altair as alt
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -19,17 +20,22 @@ from canslim import datapack, db, holdings, stockchart
 st.set_page_config(page_title="CAN SLIM tracker", layout="wide")
 
 
-@st.cache_resource(show_spinner="Fetching price data (first start after an update)...")
-def _prices_ready(version: str) -> str:
-    """Price files are not in git; on the cloud they come from the release zip (canslim/datapack.py)."""
+COMMITTED_DB = db.ROOT / "data" / "canslim.db" if datapack.ON_CLOUD else db.DB
+
+
+@st.cache_resource(show_spinner="Checking for new data...", ttl=1800)
+def _data_ready(version: str):
+    """On the website: the nightly run's database and prices, checked every 30 minutes (canslim/datapack.py)."""
     try:
-        datapack.ensure_prices(log=lambda m: None)
-        return ""
+        out = datapack.ensure_live(COMMITTED_DB, log=lambda m: None)
+        st.cache_data.clear()                    # charts read the old price files otherwise
+        return out
     except Exception as e:                       # app still works without charts
-        return f"Price data could not be downloaded ({e}); charts may be missing."
+        return COMMITTED_DB, f"Price data could not be downloaded ({e}); charts may be missing."
 
 
-if _msg := _prices_ready(datapack._read(datapack.VERSION_FILE)):
+db.DB, _msg = _data_ready(datapack._read(datapack.VERSION_FILE))
+if _msg:
     st.warning(_msg)
 LIGHT = {"GREEN": "🟢", "AMBER": "🟠", "RED": "🔴", "GREY": "⚪"}
 
@@ -82,6 +88,10 @@ def known_symbols():
 
 def _open_chart(sym):
     st.session_state.chart = sym
+
+
+def has_table(name) -> bool:                      # the website can run on a database from before a table existed
+    return not q("SELECT name FROM sqlite_master WHERE type='table' AND name=?", [name]).empty
 
 
 def table(df, key, sym="symbol", **kw):
@@ -198,9 +208,12 @@ def tv_chart(L):
 
 
 @st.cache_data(show_spinner=False)
-def chart_layers(sym, scan, v=2):    # v: bump when stockchart.layers changes shape (2 = OHLC)           # scan = latest scan date, so a new scan refreshes the cache
+def chart_layers(sym, scan, v=5):    # v: bump when stockchart.layers changes (5 = all four paper portfolios)           # scan = latest scan date, so a new scan refreshes the cache
     return stockchart.layers(sym, q("SELECT date, symbol FROM picks WHERE list='canslim'"),
-                             q("SELECT * FROM paper_trades"), q("SELECT * FROM holdings"))
+                             q("SELECT * FROM paper_trades"), q("SELECT * FROM holdings"),
+                             q("SELECT * FROM picks_trades") if has_table("picks_trades") else None,
+                             q("SELECT * FROM nolimit_trades") if has_table("nolimit_trades") else None,
+                             q("SELECT * FROM trail_trades") if has_table("trail_trades") else None)
 
 
 def chart_panel():
@@ -238,7 +251,7 @@ def chart_panel():
         st.caption(f"Last close {df.index[-1]:%d %b %Y}. Adjusted for splits and bonuses; averages use the full "
                    f"history from {df.index[0]:%Y}. [Screener](https://www.screener.in/company/{sym}/)")
         st.caption("**Signals** ▲ buy ▼ sell — BT: backtest of the current rules 2016–26 · List / Off list: joined or "
-                   "left the live CAN SLIM list · Paper: paper portfolio · You: your holdings (line = your buy price). "
+                   "left the live CAN SLIM list · Rules / Picks / No limit / Trail: the paper portfolios (main with sell rules / exact list / the two experiments) · You: your holdings (line = your buy price). "
                    "**Results** E = result day, net profit vs a year ago (purple = +25% or better). **RS line** = price ÷ "
                    "Nifty 500; 'RS leads' = RS line at a 52-week high while the price is still 5%+ below its own high "
                    "(book: often comes before a breakout). **Volume** coloured on days 40%+ above the 50-day average "
@@ -251,10 +264,237 @@ page = st.sidebar.radio("Page", ["Today", "Past picks", "Earnings gap-up", "200-
 st.sidebar.caption(f"Database: {db.DB}\n\nLatest scan: {dates[0] if dates else 'none'}")
 st.sidebar.caption("Research only. No orders are placed.")
 st.sidebar.divider()
-st.sidebar.markdown("**Created by Amrendra Kumar**")
 st.sidebar.markdown("**Srijon Roy**")
 st.sidebar.caption("Click any stock (a table row or a symbol chip) to see its chart on the right.")
 chart_panel()
+
+def inr(v, sign=False) -> str:
+    """Rs with Indian grouping: 1065878 -> Rs 10,65,878."""
+    n = f"{abs(round(v)):d}"
+    head, tail = n[:-3], n[-3:]
+    while head:
+        tail, head = head[-2:] + "," + tail, head[:-2]
+    return ("-" if round(v) < 0 else "+" if sign else "") + "Rs " + tail
+
+
+def performance(E, name, main="Main portfolio"):
+    """Value and gap to both indices, then all lines as % change since the start. E: date, equity, nifty500,
+    nifty50 and, for an experiment, main = the value of the portfolio it is compared with (labelled `main`)."""
+    e0, e1 = E.iloc[0], E.iloc[-1]
+    mine = e1.equity / e0.equity - 1
+    lines = {"equity": name, **({"main": main} if "main" in E.columns else {}),
+             "nifty500": "Nifty 500", "nifty50": "Nifty 50"}
+    cols = st.columns(len(lines))
+    cols[0].metric(f"{name} portfolio", inr(e1.equity), f"{pct(mine)} ({inr(e1.equity - e0.equity, True)})")
+    for box, k in zip(cols[1:], list(lines)[1:]):
+        r = e1[k] / e0[k] - 1
+        box.metric(lines[k], pct(r), f"{name.lower()} {abs(mine - r) * 100:.1f} points {'ahead' if mine >= r else 'behind'}",
+                   delta_color="off", delta_arrow="off")
+    ch = E.set_index("date")[list(lines)]
+    ch = (ch / ch.iloc[0] - 1).rename(columns=lines)
+    ch.index = pd.to_datetime(ch.index)
+    ch = ch.rename_axis("date").reset_index().melt("date", var_name="line", value_name="change")
+    st.altair_chart(alt.Chart(ch).mark_line().encode(
+        x=alt.X("date:T", title=None, axis=alt.Axis(format="%d %b")),
+        y=alt.Y("change:Q", title="change since the start", axis=alt.Axis(format="+.0%")),
+        color=alt.Color("line:N", title=None, legend=alt.Legend(orient="top"), scale=alt.Scale(
+            domain=list(lines.values()), range=[{"main": "#4a3aa7", "nifty500": "#2a78d6", "nifty50": "#eda100"}.get(k, "#e34948")
+                                                for k in lines])),
+        tooltip=[alt.Tooltip("date:T", format="%d %b %Y"), "line:N", alt.Tooltip("change:Q", format="+.1%")]),
+        width="stretch")
+
+
+def picks_portfolio():
+    """Paper portfolio page, first view: holds exactly the CAN SLIM list (canslim/picktrack.py)."""
+    from canslim import picktrack
+    if not has_table("picks_equity") or (E := q("SELECT * FROM picks_equity ORDER BY date")).empty:
+        st.info("Not built yet. It's built by the daily run (or press Rebuild now).")
+        if st.button("Rebuild now", key="rebuild_picks"):
+            st.write(picktrack.run())
+        return
+    e0, e1 = E.iloc[0], E.iloc[-1]
+    T, S = q("SELECT * FROM picks_trades"), q("SELECT * FROM picks_stats")
+    L = q("SELECT symbol, rank FROM picks WHERE list='canslim' AND date=?", [e1.date])
+    st.caption(f"Rs 10 lakh on {e0.date}, always holding the CAN SLIM list: a stock is bought when it joins and sold when "
+               f"it leaves, at the next open. Numbers are to {e1.date}, after 0.3% cost per trade.")
+    performance(E, "Picks")
+
+    held, sold = T[T.status == "open"], T[T.status == "closed"]
+    buy, sell = sorted(set(L.symbol) - set(held.symbol)), sorted(set(held.symbol) - set(L.symbol))
+    if buy or sell:
+        st.info("At the next open: " + "; ".join(x for x in (
+            "buy " + ", ".join(buy) if buy else "", "sell " + ", ".join(sell) if sell else "") if x) + ".")
+    stale = S[S.symbol.isin(held.symbol) & (S.price_date < e1.date)]
+    if len(stale):
+        st.warning("Old price, so the total may be off: " + ", ".join(f"{r.symbol} ({r.price_date})" for r in stale.itertuples()))
+
+    # one row per stock: every trade in it added up, so the column sums to the portfolio's profit
+    G = S.set_index("symbol")[["buy_date", "buy_price", "close", "ret", "nifty500", "price_date"]]
+    G = G.join(L.set_index("symbol")["rank"]).join(T.groupby("symbol").size().rename("times"))
+    G["done"] = sold.groupby("symbol").pnl.sum()
+    G["open"] = held.groupby("symbol").pnl.sum()
+    G[["done", "open"]] = G[["done", "open"]].fillna(0.0)
+    G["pnl"] = G.done + G.open
+    G = G.sort_values(["rank", "pnl"], ascending=[True, False], na_position="last").reset_index()
+    st.subheader(f"Every pick, one row each ({len(G)})")
+    st.caption(f"Today's {len(L)} picks first, in rank order, then the stocks that have left (no rank). "
+               f"The total profit column adds up to {inr(G.pnl.sum(), True)}, the portfolio's profit.")
+    back = sold[sold.symbol.isin(L.symbol)].pnl.sum()
+    if len(sold) and sold.pnl.sum() < 0:
+        st.caption(f"Today's holdings have made {inr(held.pnl.sum(), True)}. Earlier trades lost {inr(abs(sold.pnl.sum()))} "
+                   f"({(sold.pnl > 0).sum()} of {len(sold)} made money)" +
+                   (f"; {inr(abs(back))} of that was lost on stocks that dropped off the list and came back." if back < 0 else "."))
+    for k in ("done", "open", "pnl"):
+        G[k] = G[k].round(0)
+    P, R, N = (lambda t: st.column_config.NumberColumn(t, format="percent")), \
+              (lambda t: st.column_config.NumberColumn(t, format="localized")), st.column_config.NumberColumn
+    table(G[["rank", "symbol", "pnl", "open", "done", "times", "buy_date", "buy_price", "close", "ret", "nifty500"]],
+          "t_pk_all", hide_index=True, width="stretch", height=35 * (len(G) + 1) + 3, column_config={
+              "pnl": R("total profit (Rs)"), "open": R("holding now (Rs)"), "done": R("earlier trades (Rs)"),
+              "times": "times bought", "buy_date": "first bought", "buy_price": N("price then", format="%.2f"),
+              "close": N("price now", format="%.2f"), "ret": P("price change"), "nifty500": P("Nifty 500")})
+    old = G[G.price_date < e1.date]
+    st.caption("Price change = from the first buy until now, as if never sold, before costs; Nifty 500 = its change over the same days. " + (
+        "Last price we have: " + ", ".join(f"{r.symbol} {r.price_date}" for r in old.itertuples()) + "." if len(old) else ""))
+    with st.expander(f"Every trade ({len(T)})"):
+        X = T.copy()
+        X["days"] = (pd.to_datetime(X.exit_date).fillna(pd.Timestamp(e1.date)) - pd.to_datetime(X.entry_date)).dt.days
+        X["status"] = X.status.map({"open": "holding", "closed": "sold"})
+        for k in ("invested", "value", "trimmed", "pnl"):
+            X[k] = X[k].round(0)
+        table(X.sort_values(["entry_date", "symbol"], ascending=[False, True])[
+                  ["symbol", "status", "entry_date", "entry", "exit_date", "exit", "days", "ret", "nifty500", "invested",
+                   "value", "trimmed", "pnl"]], "t_pk_trades", hide_index=True, width="stretch", column_config={
+                  "entry_date": "bought", "entry": N("bought at", format="%.2f"), "exit_date": "sold",
+                  "exit": N("sold at / price now", format="%.2f"), "days": "days held", "ret": P("return"),
+                  "nifty500": P("Nifty 500 same days"), "invested": R("invested (Rs)"), "value": R("sold for / value now (Rs)"),
+                  "trimmed": R("trimmed (Rs)"), "pnl": R("profit (Rs)")})
+        st.caption("Trimmed = part of a winner sold to pay for a new pick. Profit = value + trimmed - invested.")
+    st.caption("Lists before 8 Dec 2026 were recalculated after data fixes, so some differ from what was shown that day.")
+    if st.button("Rebuild now", key="rebuild_picks"):
+        st.write(picktrack.run())
+
+
+def experiment_portfolio(key):
+    """Paper portfolio page, experiments (canslim/nolimit.py). key: nolimit, or trail (the same with a trailing stop)."""
+    from canslim import nolimit
+    trail = key == "trail"
+    if not has_table(f"{key}_equity") or (E := q(f"SELECT * FROM {key}_equity ORDER BY date")).empty:
+        st.info("Not built yet. It's built by the daily run (or press Rebuild now).")
+        if st.button("Rebuild now", key=f"rebuild_{key}"):
+            st.write(nolimit.run())
+        return
+    e1 = E.iloc[-1]
+    if trail:
+        x = nolimit.EXPERIMENTS["trail"].trail
+        st.caption(f"Experiment: the no-limit portfolio plus a {x:.0%} trailing stop. A stock is sold once it closes {x:.0%} "
+                   "below its highest close since the buy, and bought again only after it closes above that old high. The "
+                   "other exits stay: a close 8% below the buy price, or 3 failing scans in a row. Built on 2026-12-19, so "
+                   "everything before that is a replay of stored scans.")
+    else:
+        st.caption("Experiment: buys every stock that passes all the rules, however many there are. No 10-stock limit and no "
+               "industry limit. Each gets 10% while 10 or fewer are held, and an equal smaller share beyond that (13 "
+               "stocks: about 7.7% each); winners are trimmed to pay for new stocks. The rest is the same as the main "
+               "portfolio: sell after 3 failing scans in a row or a close 8% below the buy price, buy only in a market "
+               "uptrend, 0.3% cost per trade. Built on 2026-12-19, so everything before that is a replay of stored scans.")
+    M = q(f"SELECT date, equity AS main FROM {'nolimit' if trail else 'paper'}_equity")
+    performance(E.merge(M, on="date", how="left"), "Trailing stop" if trail else "No limit",
+                "No limit, no trailing stop" if trail else "Main portfolio")
+    T = q(f"SELECT * FROM {key}_trades")
+    op, cl = T[T.status == "open"].copy(), T[T.status == "closed"].copy()
+    st.caption(f"Since {E.date.iloc[0]}. Market now: {str(e1.market).replace('_', ' ').lower()}. "
+               f"Stocks held now have made {inr(op.pnl.sum(), True)}, stocks sold {inr(cl.pnl.sum(), True)}. "
+               f"Cash: {inr(e1.cash)} ({e1.cash / e1.equity:.0%}).")
+    P = q(f"SELECT * FROM {key}_pending")
+    if len(P):
+        st.info("At the next open: " + "; ".join(f"{side.lower()} " + ", ".join(g.symbol)
+                                                for side, g in P.groupby("side")) + ".")
+    stale = op[op.price_date < e1.date]
+    if len(stale):
+        st.warning("Old price, so the total may be off: " + ", ".join(f"{r.symbol} ({r.price_date})" for r in stale.itertuples()))
+    snap = q("SELECT symbol, sys_rank FROM snapshot WHERE date=?", [e1.date])
+    op = op.merge(snap, on="symbol", how="left").sort_values("sys_rank", na_position="last")
+    op["weight"] = op.value / e1.equity
+    for df_ in (op, cl):
+        for k in ("invested", "trimmed", "value", "pnl"):
+            df_[k] = df_[k].round(0)
+    N, R = st.column_config.NumberColumn, lambda t: st.column_config.NumberColumn(t, format="localized")
+    cols = {"sys_rank": N("rank today", format="%d"), "sell_below": N("sells below", format="%.2f"), "entry_date": "bought", "entry": N("bought at", format="%.2f"),
+            "exit_date": "sold", "ret": N("return", format="percent"), "weight": N("% of portfolio", format="percent"),
+            "invested": R("invested (Rs)"), "trimmed": R("trimmed (Rs)"), "pnl": R("profit (Rs)"), "why": "note"}
+    st.subheader(f"Holding now ({len(op)})")
+    good = q("SELECT symbol FROM snapshot WHERE date=? AND n_fail=0 ORDER BY sys_rank", [e1.date]).symbol
+    wait = [s for s in good if s not in set(op.symbol) | set(P.symbol)]
+    st.caption(f"{int(e1.n_pass)} stocks pass every rule today. Sells below = a close at or under this price sells the stock." +
+               (" Not bought back yet, waiting for a close above the old high: " + ", ".join(wait) + "." if wait and trail else ""))
+    table(op[["sys_rank", "symbol", "entry_date", "entry", "exit", "ret", "sell_below", "pnl", "invested", "trimmed", "value",
+              "weight", "why"]],
+          f"t_{key}_open", hide_index=True, width="stretch", height=35 * (len(op) + 1) + 3,
+          column_config={**cols, "exit": N("price now", format="%.2f"), "value": R("value now (Rs)")})
+    st.subheader(f"Sold ({len(cl)})")
+    if len(cl):
+        table(cl.sort_values("exit_date", ascending=False)[
+                  ["symbol", "entry_date", "entry", "exit_date", "exit", "ret", "pnl", "invested", "trimmed", "value", "why"]],
+              f"t_{key}_sold", hide_index=True, width="stretch",
+              column_config={**cols, "exit": N("sold at", format="%.2f"), "value": R("sold for (Rs)"), "why": "why"})
+    st.caption("Trimmed = part of a holding sold to pay for a new stock. Profit = value + trimmed - invested.")
+    if st.button("Rebuild now", key=f"rebuild_{key}"):
+        st.write(nolimit.run())
+
+
+def cashfund_portfolio():
+    """Paper portfolio page, experiment: the main rules with idle cash in NIFTYBEES (canslim/cashfund.py)."""
+    from canslim import cashfund as cf
+    if not has_table("cashfund_equity") or (E := q("SELECT * FROM cashfund_equity ORDER BY date")).empty:
+        st.info("Not built yet. It's built by the daily run (or press Rebuild now).")
+        if st.button("Rebuild now", key="rebuild_cashfund"):
+            st.write(cf.run())
+        return
+    e1 = E.iloc[-1]
+    st.caption(f"Experiment: the same stocks and sell rules as the main portfolio, but spare cash sits in {cf.ETF}, a Nifty 50 "
+               "ETF you can sell any time the market is open. The fund is sold when a stock needs the money. Backtest 2016 to "
+               "Dec 2026: 29.3% a year against 23.2% for the main rules, but a worst fall of -38% against -24%, because the "
+               "money no longer sits out a crash. Built on 2026-12-19, so everything before that is a replay of stored scans.")
+    performance(E.merge(q("SELECT date, equity AS main FROM paper_equity"), on="date", how="left"), "With fund")
+    T, M = q("SELECT * FROM cashfund_trades"), q("SELECT * FROM cashfund_moves")
+    op, cl = T[T.status == "open"].copy(), T[T.status == "closed"].copy()
+    fund_pnl = e1.equity - E.equity.iloc[0] - T.pnl.sum()
+    st.caption(f"Since {E.date.iloc[0]}. Market now: {str(e1.market).replace('_', ' ').lower()}. Profit so far: stocks held now "
+               f"{inr(op.pnl.sum(), True)}, stocks sold {inr(cl.pnl.sum(), True)}, the fund {inr(fund_pnl, True)}. "
+               f"In the fund now: {inr(e1.fund)} ({e1.fund / e1.equity:.0%}). Cash: {inr(e1.cash)}.")
+    P = q("SELECT * FROM cashfund_pending")
+    if len(P):
+        st.info("At the next open: " + "; ".join(f"{side.lower()} " + ", ".join(g.symbol) for side, g in P.groupby("side")) + ".")
+    stale = op[op.price_date < e1.date]
+    if len(stale):
+        st.warning("Old price, so the total may be off: " + ", ".join(f"{r.symbol} ({r.price_date})" for r in stale.itertuples()))
+    op["weight"] = op.value / e1.equity
+    for df_ in (op, cl):
+        for k in ("invested", "value", "pnl"):
+            df_[k] = df_[k].round(0)
+    N, R = st.column_config.NumberColumn, lambda t: st.column_config.NumberColumn(t, format="localized")
+    cols = {"entry_date": "bought", "entry": N("bought at", format="%.2f"), "exit_date": "sold", "ret": N("return", format="percent"),
+            "weight": N("% of portfolio", format="percent"), "invested": R("invested (Rs)"), "pnl": R("profit (Rs)"), "why": "note"}
+    st.subheader(f"Stocks held now ({len(op)})")
+    table(op.sort_values("pnl", ascending=False)[["symbol", "entry_date", "entry", "exit", "ret", "pnl", "invested", "value", "weight", "why"]],
+          "t_cashfund_open", hide_index=True, width="stretch",
+          column_config={**cols, "exit": N("price now", format="%.2f"), "value": R("value now (Rs)")})
+    st.subheader(f"{cf.ETF} bought and sold ({len(M)})")
+    st.caption("Prices here are the fair opening price (last close moved by the Nifty 50's opening gap), with 0.1% cost. The "
+               "ETF's first trade of the day is often 1% or more off, so in real life use a limit order, not a market order at "
+               "9:15. Units bought the day before can't pay for a stock yet, so such a buy waits for the next scan.")
+    M[["units", "amount"]] = M[["units", "amount"]].round(0)
+    st.dataframe(M.sort_values("date", ascending=False), hide_index=True, width="stretch",
+                 column_config={"price": N(format="%.2f"), "units": R("units"), "amount": R("amount (Rs)")})
+    st.subheader(f"Stocks sold ({len(cl)})")
+    if len(cl):
+        table(cl.sort_values("exit_date", ascending=False)[
+                  ["symbol", "entry_date", "entry", "exit_date", "exit", "ret", "pnl", "invested", "value", "why"]],
+              "t_cashfund_sold", hide_index=True, width="stretch",
+              column_config={**cols, "exit": N("sold at", format="%.2f"), "value": R("sold for (Rs)"), "why": "why"})
+    if st.button("Rebuild now", key="rebuild_cashfund"):
+        st.write(cf.run())
+
 
 # ------------------------------------------------------------------ Today
 if page == "Today":
@@ -734,9 +974,22 @@ elif page == "Research":
 elif page == "Paper portfolio":
     from canslim import paper
     st.title("Paper portfolio")
+    view = st.radio("Show", ["System with sell rules", "Exact top-10 list", "Experiment: idle cash in a fund",
+                             "Experiment: no limit", "Experiment: trailing stop"], horizontal=True,
+                    key="paper_view", label_visibility="collapsed",
+                    captions=["main", "drops off the list = sold", "", "", ""])
+    if view != "System with sell rules":
+        if view == "Exact top-10 list":
+            picks_portfolio()
+        elif "fund" in view:
+            cashfund_portfolio()
+        else:
+            experiment_portfolio("trail" if "trailing" in view else "nolimit")
+        st.stop()
     st.caption("The system trading its own daily lists from the first stored scan, by the backtested rules: "
-               "10 slots, sell when a holding fails a rule or ranks > 30, buy only in a market uptrend, fills at the "
-               "next open, 0.3% cost each way. Notional Rs 10 lakh. This is the live, out-of-sample record.")
+               "10 slots; sell after 3 failing scans in a row (a rule failed or rank > 30), or at once after a close 8% "
+               "below the buy price; buy only in a market uptrend; fills at the next open; 0.3% cost each way; Rs 10 "
+               "lakh notional. Scans before 8 Dec 2026 were recalculated after data fixes.")
     if st.button("Rebuild now"):
         st.write(paper.run())
     E = q("SELECT * FROM paper_equity ORDER BY date")
@@ -744,17 +997,11 @@ elif page == "Paper portfolio":
         st.info("No paper history yet. It's built by the daily run (or press Rebuild now).")
         st.stop()
     e0, e1 = E.iloc[0], E.iloc[-1]
-    has50 = "nifty50" in E.columns and E.nifty50.notna().all()
-    a, b, b2, c_, d_ = st.columns(5)
-    a.metric("Equity", f"Rs {e1.equity:,.0f}", pct(e1.equity / paper.CAPITAL - 1))
-    b.metric("Nifty 500 same period", pct(e1.nifty500 / e0.nifty500 - 1))
-    b2.metric("Nifty 50 same period", pct(e1.nifty50 / e0.nifty50 - 1) if has50 else "n/a")
-    c_.metric("Positions", int(e1.n_pos))
-    d_.metric("Market", e1.market)
-    st.caption(f"Since {e0.date}.")
-    ch = E.set_index("date")[["equity", "nifty500"] + (["nifty50"] if has50 else [])]
-    ch = ch / ch.iloc[0] * 100
-    st.line_chart(ch.rename(columns={"equity": "Paper portfolio", "nifty500": "Nifty 500", "nifty50": "Nifty 50"}))
+    run_ = q("SELECT date, equity AS main FROM running_equity") if has_table("running_equity") else pd.DataFrame()
+    performance(E.merge(run_, on="date", how="left") if len(run_) else E, "System", "Same rules, already running")
+    st.caption(f"Since {e0.date}. Market now: {e1.market.replace('_', ' ').lower()}." +
+               (" Already running = a simulation of the same rules that already held 6 stocks on 30 Sep (from the backtest), "
+                "to show what starting in cash cost. It is not the paper portfolio." if len(run_) else ""))
     pend = q("SELECT * FROM paper_pending")
     if len(pend):
         st.subheader("Signals for the next open")
@@ -775,12 +1022,10 @@ elif page == "Paper portfolio":
             if col in df_:
                 df_[col] = df_[col].round(0)
     st.subheader("Money")
-    m1, m2, m3, m4, m5 = st.columns(5)
-    m1.metric("Started with", f"Rs {paper.CAPITAL:,.0f}")
-    m2.metric("Total profit", f"Rs {e1.equity - paper.CAPITAL:+,.0f}", pct(e1.equity / paper.CAPITAL - 1))
-    m3.metric("Open profit (unrealised)", f"Rs {unreal:+,.0f}")
-    m4.metric("Booked profit (realised)", f"Rs {real:+,.0f}")
-    m5.metric("Cash", f"Rs {e1.cash:,.0f}", f"{e1.cash / e1.equity:.0%} of equity", delta_color="off")
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Open profit (stocks held now)", inr(unreal, True))
+    m2.metric("Booked profit (stocks sold)", inr(real, True))
+    m3.metric("Cash", inr(e1.cash), f"{e1.cash / e1.equity:.0%} of the portfolio", delta_color="off", delta_arrow="off")
     st.caption("Total profit = open profit + booked profit, after 0.3% cost on every buy and sale. Open positions "
                "are valued at the last close. Shares are fractional (equal rupee slots), as in the backtest.")
     money = {"invested": st.column_config.NumberColumn("invested (Rs)", format="localized"),
@@ -797,9 +1042,20 @@ elif page == "Paper portfolio":
         snap = q("SELECT symbol, rs, sys_rank, n_fail, failed FROM snapshot WHERE date=?", [e1.date])
         op = op.merge(snap, on="symbol", how="left")
         op["weight"] = op.value / e1.equity
+        top = q("SELECT symbol FROM picks WHERE list='canslim' AND date=? ORDER BY rank", [e1.date]).symbol.tolist()
+        extra, wait = op[~op.symbol.isin(top)], [s for s in top if s not in set(op.symbol)]
+        line = f"{len(op) - len(extra)} of {len(op)} are in today's top {len(top)}."
+        if len(extra):
+            line += " Kept although outside it, because no sell rule has fired: " + ", ".join(
+                f"{r.symbol} (rank {int(r.sys_rank)})" if pd.notna(r.sys_rank) else f"{r.symbol} (no rank today)"
+                for r in extra.itertuples()) + "."
+        if wait:
+            line += " On the list but not held: " + ", ".join(wait) + (
+                "; every slot is full, so a new stock is bought only after one is sold." if len(op) >= paper.N else ".")
+        st.caption(line)
         table(op.sort_values("pnl", ascending=False)[
                   ["symbol", "entry_date", "shares", "entry", "exit", "invested", "value", "pnl", "ret", "weight",
-                   "rs", "sys_rank", "failed"]].rename(columns={"exit": "close", "ret": "return"}), "t_open",
+                   "rs", "sys_rank", "failed"]].rename(columns={"exit": "close", "ret": "return", "sys_rank": "rank today"}), "t_open",
               hide_index=True, width="stretch", column_config=money)
     else:
         st.write("None. In cash.")
@@ -808,7 +1064,7 @@ elif page == "Paper portfolio":
         a, b, c3 = st.columns(3)
         a.metric("Win rate", f"{(cl.ret > 0).mean():.0%}")
         b.metric("Average trade", pct(cl.ret.mean()))
-        c3.metric("Booked profit", f"Rs {real:+,.0f}")
+        c3.metric("Booked profit", inr(real, True))
         table(cl[["symbol", "entry_date", "entry", "exit_date", "exit", "shares", "invested", "proceeds", "pnl",
                   "ret", "why"]].sort_values("exit_date", ascending=False), "t_cl", hide_index=True, width="stretch",
               column_config=money)

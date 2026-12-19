@@ -19,6 +19,10 @@ class Config:
     n: int = 10
     keep_rank: int = 30
     stop: float = 0.08            # None/0 disables
+    # how the stop fires: "close" = a close at/below the level, sold at the next open (until 2026-12-08);
+    # "order" = a stop-loss order at the broker: sold the same day at the stop level when the day's low reaches it,
+    # or at the open when the stock opens below it (gap). Needs the daily lows (simulate(L=...)).
+    stop_mode: str = "close"
     market: str = "none"          # none | no_new | cash
     cost: float = 0.003           # per side
     cash_yield: float = 0.06
@@ -71,7 +75,7 @@ def simulate(score: pd.DataFrame, O: pd.DataFrame, C: pd.DataFrame, cfg: Config,
              mstate: pd.Series | None = None, industry: dict | None = None,
              start=None, end=None, entry_ok: pd.DataFrame | None = None, V: pd.DataFrame | None = None,
              hold_ok: pd.DataFrame | None = None, no_buy: pd.DataFrame | None = None,
-             no_sell: pd.DataFrame | None = None) -> Result:
+             no_sell: pd.DataFrame | None = None, L: pd.DataFrame | None = None) -> Result:
     """no_buy / no_sell (date x symbol, True = blocked): execution limits on a day, e.g. a stock frozen at its
     upper / lower circuit. A blocked buy is dropped (the next rebalance may try again); a blocked sell is retried
     at the next open."""
@@ -80,6 +84,8 @@ def simulate(score: pd.DataFrame, O: pd.DataFrame, C: pd.DataFrame, cfg: Config,
     o, c = O.reindex(days), C.reindex(days)
     cols = {s: i for i, s in enumerate(c.columns)}
     ov, cv = o.values, c.values
+    lv = L.reindex(index=days, columns=c.columns).values if L is not None else None
+    order_stop = bool(cfg.stop) and cfg.stop_mode == "order" and lv is not None
     blk = lambda m: (None if m is None else
                      m.reindex(index=days, columns=c.columns).fillna(False).astype(bool).values)
     nbv, nsv = blk(no_buy), blk(no_sell)
@@ -185,6 +191,21 @@ def simulate(score: pd.DataFrame, O: pd.DataFrame, C: pd.DataFrame, cfg: Config,
                         h["adds"] = h.get("adds", 0) + 1
                         cash -= amt
             pending_buy, pending_rebal = [], False
+        # 1b) stop-loss orders resting at the broker (stop_mode "order"): fill during the day
+        if order_stop:
+            for s in [x for x in pos if x not in pending_sell]:
+                h, j = pos[s], cols[s]
+                sp, po, lo = h["entry"] * (1 - cfg.stop), ov[k, j], lv[k, j]
+                fill = po if po == po and po <= sp else sp if lo == lo and lo <= sp else None
+                if fill is None or (nsv is not None and nsv[k, j]):
+                    continue
+                pos.pop(s)
+                sold_before.add(s)
+                cash += h["shares"] * fill * (1 - cfg.cost)
+                ret = (h["shares"] * fill * (1 - cfg.cost) / h["spent"] - 1 if h.get("adds")
+                       else fill / h["entry"] * (1 - cfg.cost) ** 2 - 1)
+                trades.append({"sym": s, "entry_date": h["since"], "exit_date": d, "entry": h["entry"],
+                               "exit": fill, "ret": ret, "why": "stop", "adds": h.get("adds", 0)})
         # 2) mark to market at the close
         cash *= 1 + daily_rf
         val = 0.0
@@ -217,7 +238,7 @@ def simulate(score: pd.DataFrame, O: pd.DataFrame, C: pd.DataFrame, cfg: Config,
                 if out:
                     pending_sell.add(s); h["why"] = f"ride exit ({cfg.ride_exit})"
                 continue
-            if cfg.stop and h["last"] <= h["entry"] * (1 - cfg.stop):
+            if cfg.stop and not order_stop and h["last"] <= h["entry"] * (1 - cfg.stop):
                 pending_sell.add(s); h["why"] = "stop"
             elif cfg.vol_stop and h["last"] <= h["entry"] * (1 - h["stop"]):
                 pending_sell.add(s); h["why"] = "vol stop"

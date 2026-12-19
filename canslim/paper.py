@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 from canslim import db
+from canslim.data import adjust
 from canslim.holdings import PRICES, SELL_CONFIRM, STOP
 
 CAPITAL, N, KEEP_RANK, MAX_PER_GROUP, COST, CASH_YIELD = 1_000_000.0, 10, 30, 3, 0.003, 0.0     # idle cash earns nothing (user choice 2026-10-08)
@@ -44,11 +45,12 @@ _px = {}
 
 
 def ohlc(sym: str) -> pd.DataFrame:
+    """Split/bonus-adjusted bars: without it a split in a held stock looks like a crash and fires the stop."""
     if sym not in _px:
         f = PRICES / f"NSE_{sym.replace('&', 'and')}-EQ.parquet"
-        df = pd.read_parquet(f) if f.exists() else pd.DataFrame(columns=["open", "close"])
+        df = pd.read_parquet(f) if f.exists() else pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
         df.index = pd.to_datetime(df.index)
-        _px[sym] = df
+        _px[sym] = adjust(df[~df.index.duplicated()].sort_index()) if len(df) else df
     return _px[sym]
 
 

@@ -65,6 +65,11 @@ def update_prices():
     fy = get_client()
     syms = prices.INDICES + prices.universe()
     prices.update(syms, 3, fy, quiet=True)
+    try:                                       # the ETF that holds the idle cash of one experimental portfolio
+        from canslim import cashfund
+        cashfund.update_fund(fy)
+    except Exception as e:
+        log(f"fund price update failed: {e}")
 
 
 def recent_reporters(pages: int = 10) -> list:
@@ -490,7 +495,7 @@ Buy point: Not yet = a base is forming, price still below its pivot; No base = n
 as average, but also swung harder (see data/research/winners). Information only, not a ranking rule.
 Volume = the biggest up-day (close up 2% or more) in the last 20 sessions, as a multiple of normal volume, shown when
 2x or more. Information only: as a buy rule it failed its test (insight of 2026-11-14).
-Generated {datetime.now():%Y-%m-%d %H:%M}. Research only — not investment advice. Created by Amrendra Kumar.</footer>
+Generated {datetime.now():%Y-%m-%d %H:%M}. Research only — not investment advice.</footer>
 </main>{CHART_HTML}<script type="application/json" id=chartdata>{chart_data(charted)}</script>
 <script>{CHART_JS}</script></body></html>"""
 
@@ -658,6 +663,21 @@ def run(skip_update=False, skip_fund=False):
         st = holdings.store_status(c, d.strftime("%Y-%m-%d"))
         from canslim import paper
         log(f"paper portfolio: {paper.run(c)}")
+        try:                                   # portfolio that holds exactly the list (app page "Paper portfolio")
+            from canslim import picktrack
+            log(f"picks portfolio: {picktrack.run(c)}")
+        except Exception as e:
+            log(f"picks portfolio failed: {e}\n{traceback.format_exc()}")
+        try:                                   # experiments: no limit on stocks, and that with a trailing stop
+            from canslim import nolimit
+            log(f"experimental portfolios: {nolimit.run(c)}")
+        except Exception as e:
+            log(f"experimental portfolios failed: {e}\n{traceback.format_exc()}")
+        try:                                   # experiment: idle cash in NIFTYBEES; also the "already running" line
+            from canslim import cashfund
+            log(f"cash-in-fund portfolio: {cashfund.run(c)}")
+        except Exception as e:
+            log(f"cash-in-fund portfolio failed: {e}\n{traceback.format_exc()}")
         c.close()
         log(f"database updated: {db.DB.name}" + (f", {len(st)} holdings: " + ", ".join(
             f"{r.symbol} {r.light}" for r in st.itertuples()) if len(st) else ""))

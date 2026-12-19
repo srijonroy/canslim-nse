@@ -1,0 +1,38 @@
+{
+ "date": "2026-09-29",
+ "cash": 2712009.689082939,
+ "buy": [],
+ "sell": {},
+ "pos": {
+  "CUPID": {
+   "value": 1595059.8464607329,
+   "entry_date": "2026-06-02",
+   "nfail": 0
+  },
+  "SKYGOLD": {
+   "value": 1128311.8420309338,
+   "entry_date": "2026-07-03",
+   "nfail": 0
+  },
+  "KRISHANA": {
+   "value": 896386.909874506,
+   "entry_date": "2026-07-27",
+   "nfail": 0
+  },
+  "TDPOWERSYS": {
+   "value": 444514.3230250081,
+   "entry_date": "2026-08-14",
+   "nfail": 0
+  },
+  "LUMAXTECH": {
+   "value": 689015.871280272,
+   "entry_date": "2026-08-21",
+   "nfail": 0
+  },
+  "MCX": {
+   "value": 730310.6638249491,
+   "entry_date": "2026-08-26",
+   "nfail": 0
+  }
+ }
+}
