@@ -38,6 +38,46 @@ def universe() -> list:
     return sorted(set(syms))
 
 
+BSE_ONLY = DATA / "bse_only.csv"     # liquid companies listed only on BSE (e.g. NSE Ltd, NSDL); added 2026-12-21
+BSE_GROUPS = {"A", "B", "T", "X", "XT", "Z", "P"}    # equity groups; F = debt, M/MT/MS = SME (NSE SME is out too)
+
+
+def refresh_bse_only(fyers, min_cr: float = 0.3) -> pd.DataFrame:
+    """Companies with no NSE listing (ISIN not in the NSE master) in BSE equity groups that traded at least
+    `min_cr` crore on the day of the check. The list only grows; the scan's own liquidity floor decides the rest."""
+    import requests
+    path = DATA / "BSE_CM.csv"
+    if not path.exists() or time.time() - path.stat().st_mtime > 86400:
+        path.write_bytes(requests.get(MASTER_URL.replace("NSE_CM", "BSE_CM"), timeout=60).content)
+    b = pd.read_csv(path, header=None, dtype=str)
+    n = pd.read_csv(DATA / "NSE_CM.csv", header=None, dtype=str)
+    nse_names = {x.split(":")[-1].rsplit("-", 1)[0].replace("&", "and") for x in n[9].dropna()}
+    b = b[b[5].str.startswith("INE", na=False) & ~b[5].isin(set(n[5]))]
+    b = b[b[9].str.rsplit("-", n=1).str[-1].isin(BSE_GROUPS)]
+    val = {}
+    syms = b[9].tolist()
+    for i in range(0, len(syms), 50):
+        r = fyers.quotes({"symbols": ",".join(syms[i:i + 50])})
+        for d in r.get("d", []):
+            v = d.get("v") or {}
+            val[d["n"]] = (v.get("volume") or 0) * (v.get("lp") or 0) / 1e7
+        time.sleep(MIN_INTERVAL)
+    keep = b[b[9].map(lambda x: val.get(x, 0) >= min_cr)]
+    new = pd.DataFrame({"fyers": keep[9], "bse_code": keep[12], "name": keep[1], "isin": keep[5]})
+    new["symbol"] = [x.split(":")[1].rsplit("-", 1)[0].replace("&", "and") for x in new.fyers]
+    new.loc[new.symbol.isin(nse_names), "symbol"] += "_BSE"      # never clash with an NSE symbol
+    old = bse_only()
+    out = pd.concat([old, new]).drop_duplicates("isin", keep="last") if len(old) else new
+    out.to_csv(BSE_ONLY, index=False)
+    return out
+
+
+def bse_only() -> pd.DataFrame:
+    if not BSE_ONLY.exists():
+        return pd.DataFrame(columns=["fyers", "bse_code", "name", "isin", "symbol"])
+    return pd.read_csv(BSE_ONLY, dtype=str)
+
+
 def _file(sym: str) -> Path:
     return PRICES / (sym.replace(":", "_").replace("&", "and") + ".parquet")
 

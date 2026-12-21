@@ -64,6 +64,12 @@ def update_prices():
     from canslim.fyers_auth import get_client
     fy = get_client()
     syms = prices.INDICES + prices.universe()
+    try:                                       # companies listed only on BSE (NSE Ltd, NSDL ...), list checked weekly
+        if not prices.BSE_ONLY.exists() or time.time() - prices.BSE_ONLY.stat().st_mtime > 7 * 86400:
+            prices.refresh_bse_only(fy)
+        syms += prices.bse_only().fyers.tolist()
+    except Exception as e:
+        log(f"BSE-only list update failed: {e}")
     prices.update(syms, 3, fy, quiet=True)
     try:                                       # the ETF that holds the idle cash of one experimental portfolio
         from canslim import cashfund

@@ -32,6 +32,11 @@ rem 3) Saturdays: refresh the comparison of other frameworks (app page "Other fr
 for /f %%d in ('powershell -NoProfile -Command "(Get-Date).DayOfWeek"') do set DOW=%%d
 if "%DOW%"=="Saturday" python -u -m canslim.fwtest > data\tune\frameworks\run.log 2>&1
 
+rem 3b) Saturdays: fill holes in quarterly history (Screener standalone, then NSE result filings; only new holes
+rem     are fetched, see canslim/fillgaps.py). Before the reconcile, so the backtest data includes them.
+if "%DOW%"=="Saturday" python -u -m canslim.fillgaps >> data\daily.log 2>&1
+if "%DOW%"=="Saturday" python -u -m canslim.fillgaps --nse >> data\daily.log 2>&1
+
 rem 4) Saturdays: does the backtest still match the live system scan by scan and trade by trade? Rebuilds the daily
 rem    backtest data first. Result in data\tune\reconcile\latest.json and a line in data\daily.log.
 if "%DOW%"=="Saturday" python -u -m canslim.reconcile >> data\daily.log 2>&1

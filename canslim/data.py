@@ -48,13 +48,17 @@ def panels(refresh: bool = False) -> dict:
     if not refresh and all(p.exists() and p.stat().st_mtime > newest for p in cp.values()):
         return {k: pd.read_parquet(p) for k, p in cp.items()}
     cols = {k: {} for k in keys}
-    for f in PRICES.glob("NSE_*-EQ.parquet"):
+    from canslim.prices import bse_only, _file
+    files = [(f, name_of(f)) for f in PRICES.glob("NSE_*-EQ.parquet")]
+    # companies listed only on BSE (prices.bse_only, added 2026-12-21): BSE_<code>-<group>.parquet under their own symbol
+    files += [(_file(r.fyers), r.symbol) for r in bse_only().itertuples() if _file(r.fyers).exists()]
+    for f, name in files:
         df = pd.read_parquet(f)
         if len(df) < 60:
             continue
         df = adjust(df[~df.index.duplicated()])
         for k in keys:
-            cols[k][name_of(f)] = df[k]
+            cols[k][name] = df[k]
     out = {k: pd.DataFrame(v).sort_index() for k, v in cols.items()}
     idx = out["close"].index
     out = {k: v.reindex(idx) for k, v in out.items()}
@@ -91,6 +95,85 @@ def _table_quarters(t: dict) -> pd.DataFrame:
     return pd.DataFrame.from_dict(rows, orient="index", columns=["sales", "npm"]).sort_index()
 
 
+def _fill_gaps(q: pd.DataFrame, d: dict) -> pd.DataFrame:
+    """Fill quarters missing from the Screener basis (usually consolidated) from (1) Screener's standalone
+    history and (2) NSE's own result filings (canslim.fillgaps). Only missing quarters are filled; the
+    source of each quarter is kept in q.src. Added 2026-12-21 (CUPID had no consolidated Mar 2022-Sep 2023)."""
+    q = q[q.sales.notna()]          # blank rows are re-created by the caller's calendar reindex
+    hs = d.get("history_s") or {}
+    if hs:
+        st = pd.DataFrame({"sales": _dated(hs.get("Quarter Sales")), "npm": _dated(hs.get("NPM"))}).dropna()
+        st = st[~st.index.isin(q.index)]
+        if len(st):
+            q = pd.concat([q, st.assign(src="screener_standalone")]).sort_index()
+    nq = d.get("nse_q") or {}
+    rows = {pd.Timestamp(k): v for k, v in nq.items() if pd.Timestamp(k) not in q.index and v.get("sales")}
+    if rows:
+        x = pd.DataFrame({k: {"sales": v["sales"], "npm": v["np"] / v["sales"] * 100, "src": "nse_filing"}
+                          for k, v in rows.items()}).T
+        x[["sales", "npm"]] = x[["sales", "npm"]].astype(float)
+        q = pd.concat([q, x]).sort_index()
+    # (3) one quarter of a financial year still missing: the year's total minus the other three quarters
+    # (all three from the same Screener basis as the yearly figure). NSE Ltd had no Dec 2025 quarter.
+    ann = d.get("annual") or {}
+    def yearly(*keys):
+        out = {}
+        for key in keys:
+            for k, v in (ann.get(key) or {}).items():
+                try:
+                    out[pd.Timestamp(re.sub(r"\s*\(.*?\)\s*$", "", k)) + pd.offsets.MonthEnd(0)] = v
+                except Exception:
+                    pass
+            if out:
+                break
+        return out
+    a_s, a_n = yearly("Sales", "Revenue"), yearly("Net Profit")
+    if len(q) and set(q.index.month) <= {3, 6, 9, 12}:
+        add = {}
+        for fy, sv in a_s.items():
+            nv = a_n.get(fy)
+            if sv is None or nv is None or fy.month not in (3, 6, 9, 12):
+                continue
+            qs = pd.date_range(fy - pd.offsets.QuarterEnd(3), fy, freq="QE")
+            have = q.reindex(qs)
+            if have.sales.isna().sum() != 1 or not have.src.dropna().eq("screener").all():
+                continue
+            m = have.index[have.sales.isna()][0]
+            if m < q.index.min() or m > q.index.max():
+                continue
+            # prefer the page's results table (its Net Profit is the one the yearly total adds up from)
+            tbl = _table_quarters(d.get("quarters") or {}).reindex(qs)
+            use = tbl if tbl.sales.notna().sum() == 3 and tbl.sales.isna().equals(have.sales.isna()) else have
+            npq = use.sales * use.npm / 100
+            ms, mn = sv - use.sales.sum(), nv - npq.sum()
+            if ms > 0 and abs(ms) < 0.6 * sv:
+                add[m] = {"sales": ms, "npm": mn / ms * 100, "src": "annual_residual", "fy_end": fy}
+        if add:
+            q = pd.concat([q, pd.DataFrame(add).T.astype({"sales": float, "npm": float})]).sort_index()
+            q["fy_end"] = pd.to_datetime(q["fy_end"])
+    return q
+
+
+def _spans(sales: pd.Series) -> pd.Series:
+    """Months each row covers: 6 for half-yearly results (SME companies report Mar and Sep only),
+    else 3. A row is half-yearly when it ends in Mar/Sep, the quarter before it is missing and the
+    one before that is present, in a run of at least two such rows (a lone missing quarter is a hole,
+    not a half-year). The first row of a run's company history counts too."""
+    real = sales.notna().values
+    n = len(sales)
+    cand = [real[i] and sales.index[i].month in (3, 9) and i >= 2 and not real[i - 1] and real[i - 2]
+            for i in range(n)]
+    half = [False] * n
+    for i in range(n):
+        if cand[i] and ((i + 2 < n and cand[i + 2]) or (i >= 2 and cand[i - 2])):
+            half[i] = True
+    for i in range(n):          # the row that opens a run (its own previous half is before our data)
+        if real[i] and not half[i] and i + 2 < n and half[i + 2] and sales.index[i].month in (3, 9) \
+                and (i == 0 or not real[i - 1]) and not real[i + 1]:
+            half[i] = True
+    return pd.Series(np.where(half, 6, 3), index=sales.index)
+
+
 def fundamentals() -> dict:
     """Per symbol, point-in-time quarterly table:
         quarter end, sales, net profit (= sales * NPM), announce date (when it became known)
@@ -109,12 +192,15 @@ def fundamentals() -> dict:
         if len(tq):
             tq = tq[tq.index > (q.index.max() if len(q) else pd.Timestamp("1900-01-01"))]
             q = pd.concat([q, tq]).sort_index() if len(tq) else q
-            # a gap between the two (history ends 2015, table starts 2023): blank quarters, so that shift(4)
-            # in factors still means "the same quarter a year earlier"
-            if len(q) and set(q.index.month) <= {3, 6, 9, 12}:
-                q = q.reindex(pd.date_range(q.index.min(), q.index.max(), freq="QE"))
+        q["src"] = "screener"
+        q = _fill_gaps(q, d)
         if q.empty:
             continue
+        # blank quarters for any gap, so that shift(4) in factors always means "the same quarter a year earlier"
+        # (before 2026-12-21 only done when the page table extended the history)
+        if set(q.index.month) <= {3, 6, 9, 12}:
+            q = q.reindex(pd.date_range(q.index.min(), q.index.max(), freq="QE"))
+        q["span"] = _spans(q.sales)
         q["np"] = q.sales * q.npm / 100
         # announce date = first TTM-EPS stamp after the quarter end (within 120 days);
         # fallback to the SEBI deadline (45 days; 60 for the March quarter)
@@ -126,6 +212,13 @@ def fundamentals() -> dict:
         # NSE-checked (2026-11-15 audit): never earlier than NSE's own result filing for that quarter
         ck = resultdates.checked(f.stem, q.index, q["known_screener"])
         q["known"], q["known_src"] = ck["known"].values, ck["src"].values
+        # a quarter worked out from the yearly total is known only when the year's last quarter is
+        if "fy_end" in q:
+            for m in q.index[q.src.eq("annual_residual")]:
+                fy = q.at[m, "fy_end"]
+                if fy in q.index and pd.notna(q.at[fy, "known"]):
+                    q.loc[m, "known"] = max(q.at[m, "known"], q.at[fy, "known"])
+            q = q.drop(columns="fy_end")
         a, b = d["annual"], d["balance"]
 
         def row(tbl, key):

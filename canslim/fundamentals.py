@@ -110,11 +110,18 @@ STALE_DAYS = 200     # consolidated page older than this: also try standalone (2
                      # stopped filing consolidated; their consolidated page ended in 2023-25 and the scan used it)
 
 
+def screener_id(name: str) -> str:
+    """Screener's page name: the NSE symbol, or the BSE code for companies listed only on BSE (prices.bse_only)."""
+    from canslim.prices import bse_only
+    m = dict(zip(bse_only().symbol, bse_only().bse_code))
+    return m.get(name.replace("&", "and"), name)
+
+
 def fetch(page, name: str) -> dict | None:
     best = None
     for suffix in ("consolidated/", ""):
         time.sleep(MIN_INTERVAL)
-        url = f"/company/{quote(name)}/{suffix}"
+        url = f"/company/{quote(screener_id(name))}/{suffix}"
         res = page.evaluate("u => fetch(u).then(r => [r.status, r.text()]).then(a => Promise.all(a))", url)
         status, html = res
         if status == 429:
@@ -172,6 +179,18 @@ def update(names: list, max_age_days: float = 7) -> None:
             if d is None:
                 miss.append(n)
             else:
+                # keep the gap fills (canslim.fillgaps, 2026-12-21): standalone history and NSE-filing quarters
+                old = json.loads(f.read_text()) if f.exists() else {}
+                for k in ("history_s", "nse_q", "nse_tried"):
+                    if k in old and k not in d:
+                        d[k] = old[k]
+                if d.get("basis") == "consolidated" and "history_s" not in d and d.get("company_id"):
+                    hq = [x[0] for x in (d.get("history") or {}).get("Quarter Sales") or [] if x[1] is not None]
+                    if hq and len(pd.date_range(min(hq), max(hq), freq="QE")) > len(set(hq)):
+                        try:
+                            d["history_s"] = fetch_history(page, d["company_id"], consolidated=False)
+                        except Exception:
+                            pass
                 f.write_text(json.dumps(d))
                 done += 1
             el = time.time() - t0
