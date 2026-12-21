@@ -37,6 +37,9 @@ ROOT = Path(__file__).resolve().parent.parent
 REPORTS = ROOT / "data" / "reports"
 HISTORY = ROOT / "data" / "history"
 LOG = ROOT / "data" / "daily.log"
+# The paper portfolios other than the main one (exact list, no limit, trailing stop, idle cash in a fund).
+# Code and past data kept; set True to run them again.
+EXTRA_PORTFOLIOS = False
 
 # book rules as tuned in canslim.tune (data/tune/final.json)
 RULES = [
@@ -71,11 +74,12 @@ def update_prices():
     except Exception as e:
         log(f"BSE-only list update failed: {e}")
     prices.update(syms, 3, fy, quiet=True)
-    try:                                       # the ETF that holds the idle cash of one experimental portfolio
-        from canslim import cashfund
-        cashfund.update_fund(fy)
-    except Exception as e:
-        log(f"fund price update failed: {e}")
+    if EXTRA_PORTFOLIOS:              # off since 2026-12-21 (user: one system, not many)
+        try:                                       # the ETF that holds the idle cash of one experimental portfolio
+            from canslim import cashfund
+            cashfund.update_fund(fy)
+        except Exception as e:
+            log(f"fund price update failed: {e}")
 
 
 def recent_reporters(pages: int = 10) -> list:
@@ -669,21 +673,22 @@ def run(skip_update=False, skip_fund=False):
         st = holdings.store_status(c, d.strftime("%Y-%m-%d"))
         from canslim import paper
         log(f"paper portfolio: {paper.run(c)}")
-        try:                                   # portfolio that holds exactly the list (app page "Paper portfolio")
-            from canslim import picktrack
-            log(f"picks portfolio: {picktrack.run(c)}")
-        except Exception as e:
-            log(f"picks portfolio failed: {e}\n{traceback.format_exc()}")
-        try:                                   # experiments: no limit on stocks, and that with a trailing stop
-            from canslim import nolimit
-            log(f"experimental portfolios: {nolimit.run(c)}")
-        except Exception as e:
-            log(f"experimental portfolios failed: {e}\n{traceback.format_exc()}")
-        try:                                   # experiment: idle cash in NIFTYBEES; also the "already running" line
-            from canslim import cashfund
-            log(f"cash-in-fund portfolio: {cashfund.run(c)}")
-        except Exception as e:
-            log(f"cash-in-fund portfolio failed: {e}\n{traceback.format_exc()}")
+        if EXTRA_PORTFOLIOS:              # off since 2026-12-21 (user: one system, not many)
+            try:                                   # portfolio that holds exactly the list (app page "Paper portfolio")
+                from canslim import picktrack
+                log(f"picks portfolio: {picktrack.run(c)}")
+            except Exception as e:
+                log(f"picks portfolio failed: {e}\n{traceback.format_exc()}")
+            try:                                   # experiments: no limit on stocks, and that with a trailing stop
+                from canslim import nolimit
+                log(f"experimental portfolios: {nolimit.run(c)}")
+            except Exception as e:
+                log(f"experimental portfolios failed: {e}\n{traceback.format_exc()}")
+            try:                                   # experiment: idle cash in NIFTYBEES; also the "already running" line
+                from canslim import cashfund
+                log(f"cash-in-fund portfolio: {cashfund.run(c)}")
+            except Exception as e:
+                log(f"cash-in-fund portfolio failed: {e}\n{traceback.format_exc()}")
         c.close()
         log(f"database updated: {db.DB.name}" + (f", {len(st)} holdings: " + ", ".join(
             f"{r.symbol} {r.light}" for r in st.itertuples()) if len(st) else ""))

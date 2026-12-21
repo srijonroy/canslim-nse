@@ -72,9 +72,10 @@ def main(a: str, b: str):
         print(f"{d:%Y-%m-%d} {state:<18} {len(snap)} stocks, picks: {', '.join(picks) or 'none'}", flush=True)
     hist.sort_values(["date", "rank"]).to_csv(hist_f, index=False)
     print("paper portfolio:", paper.run(c))
-    print("picks portfolio:", picktrack.run(c))
-    print("experimental portfolios:", nolimit.run(c))
-    print("cash-in-fund portfolio:", cashfund.run(c))
+    if daily.EXTRA_PORTFOLIOS:
+        print("picks portfolio:", picktrack.run(c))
+        print("experimental portfolios:", nolimit.run(c))
+        print("cash-in-fund portfolio:", cashfund.run(c))
     c.close()
 
 

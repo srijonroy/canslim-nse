@@ -974,18 +974,6 @@ elif page == "Research":
 elif page == "Paper portfolio":
     from canslim import paper
     st.title("Paper portfolio")
-    view = st.radio("Show", ["System with sell rules", "Exact top-10 list", "Experiment: idle cash in a fund",
-                             "Experiment: no limit", "Experiment: trailing stop"], horizontal=True,
-                    key="paper_view", label_visibility="collapsed",
-                    captions=["main", "drops off the list = sold", "", "", ""])
-    if view != "System with sell rules":
-        if view == "Exact top-10 list":
-            picks_portfolio()
-        elif "fund" in view:
-            cashfund_portfolio()
-        else:
-            experiment_portfolio("trail" if "trailing" in view else "nolimit")
-        st.stop()
     st.caption("The system trading its own daily lists from the first stored scan, by the backtested rules: "
                "10 slots; sell after 3 failing scans in a row (a rule failed or rank > 30), or at once after a close 8% "
                "below the buy price; buy only in a market uptrend; fills at the next open; 0.3% cost each way; Rs 10 "
@@ -997,11 +985,8 @@ elif page == "Paper portfolio":
         st.info("No paper history yet. It's built by the daily run (or press Rebuild now).")
         st.stop()
     e0, e1 = E.iloc[0], E.iloc[-1]
-    run_ = q("SELECT date, equity AS main FROM running_equity") if has_table("running_equity") else pd.DataFrame()
-    performance(E.merge(run_, on="date", how="left") if len(run_) else E, "System", "Same rules, already running")
-    st.caption(f"Since {e0.date}. Market now: {e1.market.replace('_', ' ').lower()}." +
-               (" Already running = a simulation of the same rules that already held 6 stocks on 30 Sep (from the backtest), "
-                "to show what starting in cash cost. It is not the paper portfolio." if len(run_) else ""))
+    performance(E, "System")
+    st.caption(f"Since {e0.date}. Market now: {e1.market.replace('_', ' ').lower()}.")
     pend = q("SELECT * FROM paper_pending")
     if len(pend):
         st.subheader("Signals for the next open")
