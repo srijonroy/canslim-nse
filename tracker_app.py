@@ -496,6 +496,58 @@ def cashfund_portfolio():
         st.write(cf.run())
 
 
+def momgold_portfolio():
+    """Paper portfolio page: the system that is not CAN SLIM, half momentum stocks and half gold (canslim/momgold.py)."""
+    from canslim import momgold as mg
+    if not has_table("momgold_equity") or (E := q("SELECT * FROM momgold_equity ORDER BY date")).empty:
+        st.info("Not built yet. It's built by the daily run (or press Rebuild now).")
+        if st.button("Rebuild now", key="rebuild_momgold"):
+            st.write(mg.run())
+        return
+    e1 = E.iloc[-1]
+    st.caption("A separate system, not CAN SLIM. Half the money is in the 20 strongest of the 300 most traded stocks (6- and "
+               "12-month rise, steadier climbs rank higher) and half is in GOLDBEES, a gold fund. It's checked once a month, on the "
+               "first trading day, and trades at the next open. A stock is sold when it drops out of the top 40. There is no "
+               "stop-loss. Backtest with the code used here: 2016 to 1 Oct 2026 21.5% a year, worst fall -22%. 2006 to 2015, years "
+               "not used to choose it: 14.6% a year, worst fall -47% (Nifty 500 with dividends: 12.0% and -64%). Built on "
+               "2026-12-20, so everything before that is a replay.")
+    performance(E.merge(q("SELECT date, equity AS main FROM paper_equity"), on="date", how="left").ffill(), "Momentum + gold",
+                "CAN SLIM (main)")
+    T = q("SELECT * FROM momgold_trades")
+    op, cl = T[T.status == "open"].copy(), T[T.status == "closed"].copy()
+    total = e1.equity - mg.CAPITAL
+    st.caption(f"Since {E.date.iloc[0]}, data to {e1.date}. Profit so far: stocks {inr(T.pnl.sum(), True)}, gold "
+               f"{inr(total - T.pnl.sum(), True)}. Now: stocks {inr(e1.stocks)} ({e1.stocks / e1.equity:.0%}), gold "
+               f"{inr(e1.gold)} ({e1.gold / e1.equity:.0%}).")
+    P = q("SELECT * FROM momgold_pending")
+    if len(P):
+        st.info("At the next open: " + "; ".join(f"{side.lower()} " + ", ".join(g.symbol) for side, g in P.groupby("side")) +
+                ". Then gold is set back to half.")
+    op["weight"] = op.value / e1.equity
+    for df_ in (op, cl):
+        for k in ("invested", "value", "pnl"):
+            df_[k] = df_[k].round(0)
+    N, R = st.column_config.NumberColumn, lambda t: st.column_config.NumberColumn(t, format="localized")
+    cols = {"entry_date": "bought", "entry": N("first bought at", format="%.2f"), "exit_date": "sold", "ret": N("return", format="percent"),
+            "weight": N("% of portfolio", format="percent"), "invested": R("invested (Rs)"), "pnl": R("profit (Rs)")}
+    st.subheader(f"Stocks held now ({len(op)})")
+    table(op.sort_values("pnl", ascending=False)[["symbol", "entry_date", "entry", "exit", "ret", "pnl", "invested", "value", "weight"]],
+          "t_momgold_open", hide_index=True, width="stretch",
+          column_config={**cols, "exit": N("price now", format="%.2f"), "value": R("value now (Rs)")})
+    st.subheader(f"Stocks sold ({len(cl)})")
+    if len(cl):
+        table(cl.sort_values("exit_date", ascending=False)[["symbol", "entry_date", "entry", "exit_date", "exit", "ret", "pnl", "invested"]],
+              "t_momgold_sold", hide_index=True, width="stretch", column_config={**cols, "exit": N("sold at", format="%.2f")})
+    G = q("SELECT * FROM momgold_picks WHERE date=(SELECT MAX(date) FROM momgold_picks) ORDER BY rank")
+    with st.expander(f"The latest monthly ranking ({G.date.iloc[0] if len(G) else 'none'})"):
+        st.caption("New stocks come from the top. A stock already held stays while it's anywhere in this list of 40.")
+        table(G[["rank", "symbol", "ret6", "ret12"]], "t_momgold_rank", hide_index=True, width="stretch",
+              column_config={"ret6": N("6-month rise (last month left out)", format="percent"),
+                             "ret12": N("12-month rise (last month left out)", format="percent")})
+    if st.button("Rebuild now", key="rebuild_momgold"):
+        st.write(mg.run())
+
+
 # ------------------------------------------------------------------ Today
 if page == "Today":
     if not dates:
@@ -974,6 +1026,10 @@ elif page == "Research":
 elif page == "Paper portfolio":
     from canslim import paper
     st.title("Paper portfolio")
+    if st.radio("Portfolio", ["Our system (CAN SLIM)", "Momentum + half gold"], horizontal=True,
+                label_visibility="collapsed", key="paper_view") == "Momentum + half gold":
+        momgold_portfolio()
+        st.stop()
     st.caption("The system trading its own daily lists from the first stored scan, by the backtested rules: "
                "10 slots; sell after 3 failing scans in a row (a rule failed or rank > 30), or at once after a close 8% "
                "below the buy price; buy only in a market uptrend; fills at the next open; 0.3% cost each way; Rs 10 "

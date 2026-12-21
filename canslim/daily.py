@@ -40,6 +40,7 @@ LOG = ROOT / "data" / "daily.log"
 # The paper portfolios other than the main one (exact list, no limit, trailing stop, idle cash in a fund).
 # Code and past data kept; set True to run them again.
 EXTRA_PORTFOLIOS = False
+MOMGOLD = True                    # momentum + half gold paper portfolio, kept beside the main one (user, 2026-12-21)
 
 # book rules as tuned in canslim.tune (data/tune/final.json)
 RULES = [
@@ -74,6 +75,12 @@ def update_prices():
     except Exception as e:
         log(f"BSE-only list update failed: {e}")
     prices.update(syms, 3, fy, quiet=True)
+    if MOMGOLD or EXTRA_PORTFOLIOS:
+        try:                                       # gold, held by the momentum + gold portfolio
+            from canslim import momgold
+            momgold.update_gold(fy)
+        except Exception as e:
+            log(f"gold price update failed: {e}")
     if EXTRA_PORTFOLIOS:              # off since 2026-12-21 (user: one system, not many)
         try:                                       # the ETF that holds the idle cash of one experimental portfolio
             from canslim import cashfund
@@ -673,6 +680,12 @@ def run(skip_update=False, skip_fund=False):
         st = holdings.store_status(c, d.strftime("%Y-%m-%d"))
         from canslim import paper
         log(f"paper portfolio: {paper.run(c)}")
+        if MOMGOLD or EXTRA_PORTFOLIOS:
+            try:                                   # not CAN SLIM: 20 momentum stocks and gold, once a month
+                from canslim import momgold
+                log(f"momentum + gold portfolio: {momgold.run(c, P)}")
+            except Exception as e:
+                log(f"momentum + gold portfolio failed: {e}\n{traceback.format_exc()}")
         if EXTRA_PORTFOLIOS:              # off since 2026-12-21 (user: one system, not many)
             try:                                   # portfolio that holds exactly the list (app page "Paper portfolio")
                 from canslim import picktrack

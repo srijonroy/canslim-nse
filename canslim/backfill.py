@@ -12,7 +12,7 @@ import sys
 
 import pandas as pd
 
-from canslim import cashfund, daily, data, db, factors, nolimit, paper, picktrack, sectors
+from canslim import cashfund, daily, data, db, factors, momgold, nolimit, paper, picktrack, sectors
 from canslim.system import market_state
 
 
@@ -72,6 +72,8 @@ def main(a: str, b: str):
         print(f"{d:%Y-%m-%d} {state:<18} {len(snap)} stocks, picks: {', '.join(picks) or 'none'}", flush=True)
     hist.sort_values(["date", "rank"]).to_csv(hist_f, index=False)
     print("paper portfolio:", paper.run(c))
+    if daily.MOMGOLD or daily.EXTRA_PORTFOLIOS:
+        print("momentum + gold portfolio:", momgold.run(c, P))
     if daily.EXTRA_PORTFOLIOS:
         print("picks portfolio:", picktrack.run(c))
         print("experimental portfolios:", nolimit.run(c))
