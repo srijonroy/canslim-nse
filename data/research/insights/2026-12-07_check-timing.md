@@ -1,7 +1,7 @@
 ---
 title: When to act: daily, weekly, or daily with confirmation
 date: 2026-12-07
-status: Passed the bar - needs a decision
+status: Adopted 7 Dec 2026 (sell after 3 failing scans)
 tags: method, sell rules
 takeaway: weekly, Monday, weekly, Thursday, daily, sell after 3 failing days pass the bar
 source: canslim/experiments/check_timing.py, data/tune/check-timing/results.csv
