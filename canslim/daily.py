@@ -40,6 +40,7 @@ LOG = ROOT / "data" / "daily.log"
 # The paper portfolios other than the main one (exact list, no limit, trailing stop, idle cash in a fund).
 # Code and past data kept; set True to run them again.
 EXTRA_PORTFOLIOS = False
+GAPGOLD = True                    # our picks + earnings gap-ups + gold, third paper portfolio (user, 2026-12-23); also its 80% + 20% gold version
 MOMGOLD = True                    # momentum + half gold paper portfolio, kept beside the main one (user, 2026-12-21)
 
 # book rules as tuned in canslim.tune (data/tune/final.json)
@@ -75,8 +76,8 @@ def update_prices():
     except Exception as e:
         log(f"BSE-only list update failed: {e}")
     prices.update(syms, 3, fy, quiet=True)
-    if MOMGOLD or EXTRA_PORTFOLIOS:
-        try:                                       # gold, held by the momentum + gold portfolio
+    if MOMGOLD or GAPGOLD or EXTRA_PORTFOLIOS:
+        try:                                       # gold, held by several of the paper portfolios
             from canslim import momgold
             momgold.update_gold(fy)
         except Exception as e:
@@ -686,6 +687,20 @@ def run(skip_update=False, skip_fund=False):
                 log(f"momentum + gold portfolio: {momgold.run(c, P)}")
             except Exception as e:
                 log(f"momentum + gold portfolio failed: {e}\n{traceback.format_exc()}")
+        if GAPGOLD:
+            try:                                   # the main rules, empty slots filled with earnings gap-ups, spare cash in gold
+                from canslim import gapfill, gapgold
+                Fx = factors.price_factors(P)
+                n = gapfill.store_signals(c, P, factors.universe_mask(P, Fx), Fx["rs_ibd"], fund,
+                                          P["close"].index[-gapfill.LOOK_BACK:], found=f"{d:%Y-%m-%d}")
+                log(f"picks + gap-ups + gold portfolio: {n} new gap-ups, {gapgold.run(c)}")
+            except Exception as e:
+                log(f"picks + gap-ups + gold portfolio failed: {e}\n{traceback.format_exc()}")
+            try:                                   # 80% of the one above, 20% always in gold; needs gapgold first
+                from canslim import goldslice
+                log(f"80% system + 20% gold portfolio: {goldslice.run(c)}")
+            except Exception as e:
+                log(f"80% system + 20% gold portfolio failed: {e}\n{traceback.format_exc()}")
         if EXTRA_PORTFOLIOS:              # off since 2026-12-21 (user: one system, not many)
             try:                                   # portfolio that holds exactly the list (app page "Paper portfolio")
                 from canslim import picktrack

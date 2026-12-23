@@ -1,6 +1,6 @@
 """CAN SLIM tracker -- local app over data/canslim.db.
 
-Pages: Today (what to do at the next open, the list), Paper portfolio (main system; momentum + gold beside it),
+Pages: Today (what to do at the next open, the list), Paper portfolio (main system; three others beside it),
 On the move (lookout, not picks), Earnings gap-up, 200-day touch, Sectors, Other frameworks, Past picks, Stock (rule checks, chart and research brief of any symbol), My holdings (traffic
 light, decisions), Insights (what the tests found, data/research/insights/*.md).
 Research only. Nothing here places orders. The version before 2026-12-22 is in canslim/studies/old_app/.
@@ -278,9 +278,10 @@ def inr(v, sign=False) -> str:
     return ("-" if round(v) < 0 else "+" if sign else "") + "Rs " + tail
 
 
-def performance(E, name, main="Main portfolio"):
+def performance(E, name, main="Main portfolio", short=None):
     """Value and gap to both indices, then all lines as % change since the start. E: date, equity, nifty500,
-    nifty50 and, for an experiment, main = the value of the portfolio it is compared with (labelled `main`)."""
+    nifty50 and, for an experiment, main = the value of the portfolio it is compared with (labelled `main`).
+    short: a shorter name for the grey labels, which cut off long ones."""
     e0, e1 = E.iloc[0], E.iloc[-1]
     mine = e1.equity / e0.equity - 1
     lines = {"equity": name, **({"main": main} if "main" in E.columns else {}),
@@ -289,7 +290,7 @@ def performance(E, name, main="Main portfolio"):
     cols[0].metric(f"{name} portfolio", inr(e1.equity), f"{pct(mine)} ({inr(e1.equity - e0.equity, True)})")
     for box, k in zip(cols[1:], list(lines)[1:]):
         r = e1[k] / e0[k] - 1
-        box.metric(lines[k], pct(r), f"{name.lower()} {abs(mine - r) * 100:.1f} points {'ahead' if mine >= r else 'behind'}",
+        box.metric(lines[k], pct(r), f"{short or name.lower()} {abs(mine - r) * 100:.1f} points {'ahead' if mine >= r else 'behind'}",
                    delta_color="off", delta_arrow="off")
     ch = E.set_index("date")[list(lines)]
     ch = (ch / ch.iloc[0] - 1).rename(columns=lines)
@@ -353,6 +354,131 @@ def momgold_portfolio():
                     "- Built on 2026-12-20. Everything before that is a replay.")
 
 
+def gapgold_portfolio():
+    """Paper portfolio page: the main rules, empty slots filled with earnings gap-ups, spare cash in gold (canslim/gapgold.py)."""
+    if not has_table("gapgold_equity") or (E := q("SELECT * FROM gapgold_equity ORDER BY date")).empty:
+        st.info("Not built yet. It's built by the daily run.")
+        return
+    e1 = E.iloc[-1]
+    st.caption("Our 10-stock system. Slots it leaves empty go to stocks that jumped on their results, and spare cash sits in gold (GOLDBEES).")
+    performance(E.merge(q("SELECT date, equity AS main FROM paper_equity"), on="date", how="left"), "Picks + gap-ups + gold", "Our system")
+    T = q("SELECT * FROM gapgold_trades")
+    op, cl = T[T.status == "open"].copy(), T[T.status == "closed"].copy()
+    by = T.groupby("bought_as").pnl.sum()
+    keep = has_table("gapkeep_equity") and len(EK := q("SELECT * FROM gapkeep_equity ORDER BY date")) > 0
+    if keep:
+        k1, TK, PK = EK.iloc[-1], q("SELECT * FROM gapkeep_trades"), q("SELECT * FROM gapkeep_pending")
+        put, bk = E.equity.iloc[0], TK.groupby("bought_as").pnl.sum()
+        gold = lambda value, put_in, t_: inr(value - put_in - t_.pnl.sum(), True)
+        rows = {"Value now": (inr(e1.equity), inr(k1.equity)), "Money put in": (inr(put), inr(k1.added)),
+                "Profit": (inr(e1.equity - put, True), inr(k1.equity - k1.added, True)),
+                "Return since the start": (pct(e1.equity / put - 1), pct(k1.unit - 1)),
+                "Profit on CAN SLIM stocks": (inr(by.get("CAN SLIM", 0), True), inr(bk.get("CAN SLIM", 0), True)),
+                "Profit on gap-ups": (inr(by.get("gap-up", 0), True), inr(bk.get("gap-up", 0), True)),
+                "Profit on gold": (gold(e1.equity, put, T), gold(k1.equity, k1.added, TK)),
+                "Stocks held (gap-ups)": (f"{e1.n_pos} ({e1.n_gap})", f"{k1.n_pos} ({k1.n_gap})"),
+                "Backtest since 2016, a year": ("+35.8%", "+32.1%"), "Backtest, worst fall": ("-27.6%", "-28.5%")}
+        st.subheader("Sell a gap-up to make room, or keep it?")
+        st.table(pd.DataFrame(rows, index=["Make room (our rule)", "Keep it, add money (your version)"]).T)
+        st.caption("Your version buys the CAN SLIM stock with new money and sells a gap-up only by its own rules. Added money isn't counted as profit.")
+    else:
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Profit on CAN SLIM stocks", inr(by.get("CAN SLIM", 0), True))
+        m2.metric("Profit on gap-ups", inr(by.get("gap-up", 0), True))
+        m3.metric("Profit on gold", inr(e1.equity - E.equity.iloc[0] - T.pnl.sum(), True))
+        m4.metric("In gold now", inr(e1.gold), f"{e1.gold / e1.equity:.0%} of the portfolio", delta_color="off", delta_arrow="off")
+    st.caption(f"Since {E.date.iloc[0]}. Built on 23 Dec 2026, so everything up to 22 Dec was worked out afterwards.")
+    P = q("SELECT * FROM gapgold_pending")
+    if len(P):
+        st.info("At the next open: " + "; ".join(f"{r.side.lower()} {r.symbol} ({r.reason})" for r in P.itertuples()) + ".")
+    if keep and len(PK):
+        st.info("Your version, at the next open: " + "; ".join(f"{r.side.lower()} {r.symbol} ({r.reason})" for r in PK.itertuples()) + ".")
+    stale = op[op.price_date < e1.date]
+    if len(stale):
+        st.warning("Old price, so the total may be off: " + ", ".join(f"{r.symbol} ({r.price_date})" for r in stale.itertuples()))
+    op["version"], n10 = "both" if keep else "our rule", len(op)
+    op["weight"] = op.value / e1.equity
+    if keep:
+        ok = TK[TK.status == "open"]
+        op.loc[~op.symbol.isin(ok.symbol), "version"] = "our rule only"
+        more = ok[~ok.symbol.isin(op.symbol)].assign(version="your version", weight=lambda x: x.value / k1.equity)
+        op = pd.concat([op, more], ignore_index=True) if len(more) else op
+    for df_ in (op, cl):
+        for k in ("invested", "value", "pnl"):
+            df_[k] = df_[k].round(0)
+    N, R = st.column_config.NumberColumn, lambda t: st.column_config.NumberColumn(t, format="localized")
+    cols = {"bought_as": "bought as", "entry_date": "bought", "entry": N("bought at", format="%.2f"), "exit_date": "sold",
+            "ret": N("return", format="percent"), "weight": N("% of portfolio", format="percent"), "invested": R("invested (Rs)"),
+            "pnl": R("profit (Rs)"), "why": "note"}
+    st.subheader(f"Stocks held now ({n10}" + (f", and {len(op) - n10} more in your version)" if keep else ")"))
+    st.caption("For stocks in both, the money shown is our rule's.")
+    table(op.sort_values("pnl", ascending=False)[["symbol", "version", "bought_as", "entry_date", "entry", "exit", "ret", "pnl", "invested", "value", "weight", "why"]],
+          "t_gapgold_open", hide_index=True, width="stretch", height=35 * (len(op) + 1) + 3,
+          column_config={**cols, "exit": N("price now", format="%.2f"), "value": R("value now (Rs)")})
+    with st.expander(f"Stocks sold ({len(cl)})"):
+        table(cl.sort_values("exit_date", ascending=False)[["symbol", "bought_as", "entry_date", "entry", "exit_date", "exit", "ret", "pnl", "why"]],
+              "t_gapgold_sold", hide_index=True, width="stretch", column_config={**cols, "exit": N("sold at", format="%.2f")})
+    with st.expander("Rules and backtest"):
+        st.markdown("- CAN SLIM stocks come first, by the main rules, and take a slot back from the weakest gap-up when all 10 are full, "
+                    "even if its stop was not hit. Letting gap-ups stay made less in the backtest: 28.5% a year against 35.8%.\n"
+                    "- Gap-up: opened 3%+ up and closed 7%+ up on 3x volume right after results. Sold after a close 8% below the buy price "
+                    "or 25% below its high.\n"
+                    "- Gold is sold when a stock needs the money.\n"
+                    "- Backtest, 2016 to 18 Dec 2026: 35.8% a year, worst fall -27.6% (our system: 20.4% and -26.1%). Estimated after tax: 29.1% "
+                    "against 16.6%. These years were used for many tests and delisted stocks are missing, so expect less.")
+
+
+def goldslice_portfolio():
+    """Paper portfolio page: 80% in picks + gap-ups + gold, 20% always in gold (canslim/goldslice.py)."""
+    if not has_table("goldslice_equity") or (E := q("SELECT * FROM goldslice_equity ORDER BY date")).empty:
+        st.info("Not built yet. It's built by the daily run.")
+        return
+    S = q("SELECT date, equity AS main, gold AS spare FROM gapgold_equity")
+    E = E.merge(S, on="date", how="left")
+    e0, e1 = E.iloc[0], E.iloc[-1]
+    st.caption("80% follows Our picks + gap-ups + gold: the same stocks, bought and sold on the same days. The other 20% always stays in gold "
+               "(GOLDBEES). It's meant to make the falls smaller.")
+    performance(E, "80% system + 20% gold", "System alone", short="this one")
+    k = e1.system / e1.main                               # size of the system part against the system's own portfolio
+    paid = q("SELECT COALESCE(SUM(amount), 0) x FROM goldslice_moves").x.iloc[0]
+    in_gold, gain = e1.gold + e1.spare * k, e1.gold - paid
+    fall = lambda x: pct((x / x.cummax() - 1).min())
+    rows = {"Value now": (inr(e1.main), inr(e1.equity)), "Profit": (inr(e1.main - e0.main, True), inr(e1.equity - e0.equity, True)),
+            "Return since the start": (pct(e1.main / e0.main - 1), pct(e1.equity / e0.equity - 1)),
+            "Worst fall so far": (fall(E.main), fall(E.equity)),
+            "In gold now": (f"{abs(e1.spare) / e1.main:.0%}", f"{in_gold / e1.equity:.0%}"),
+            "Backtest since 2016, a year": ("+35.8%", "+32.9%"), "Backtest, worst fall": ("-27.6%", "-19.8%")}
+    st.subheader("What the 20% in gold changes")
+    st.table(pd.DataFrame(rows, index=["System alone", "80% system + 20% gold"]).T)
+    st.caption(f"Since {e0.date}, data to {e1.date}. Profit so far: system part {inr(e1.equity - e0.equity - gain, True)}, fixed gold "
+               f"{inr(gain, True)}. Built on 23 Dec 2026, so everything up to 22 Dec was worked out afterwards.")
+    P, R_ = q("SELECT * FROM gapgold_pending WHERE signal_date=?", [e1.date]), q("SELECT to_gold FROM goldslice_pending")
+    todo = [f"{r.side.lower()} {r.symbol} ({r.reason})" for r in P.itertuples()]
+    if len(R_) and e1.cash == 0:
+        x = R_.to_gold.iloc[0]
+        todo.append(f"yearly reset, move {inr(abs(x))} from {'the stocks into gold' if x > 0 else 'gold into the stocks'}")
+    if todo:
+        st.info("At the next open: " + "; ".join(todo) + ".")
+    op = q("SELECT * FROM gapgold_trades WHERE status='open'")
+    op["value"] = (op.value * k).round(0)
+    op["weight"] = op.value / e1.equity
+    N = st.column_config.NumberColumn
+    st.subheader(f"Stocks held now ({len(op)})")
+    table(op.sort_values("ret", ascending=False)[["symbol", "bought_as", "entry_date", "entry", "exit", "ret", "value", "weight", "why"]],
+          "t_goldslice_open", hide_index=True, width="stretch", height=35 * (len(op) + 1) + 3,
+          column_config={"bought_as": "bought as", "entry_date": "bought", "entry": N("bought at", format="%.2f"), "exit": N("price now", format="%.2f"),
+                         "ret": N("return", format="percent"), "value": N("value now (Rs)", format="localized"),
+                         "weight": N("% of portfolio", format="percent"), "why": "note"})
+    st.caption("Stocks sold are the same as in Our picks + gap-ups + gold.")
+    with st.expander("Rules and backtest"):
+        st.markdown("- The split is set back to 80 / 20 once a year: decided after the first scan of the year, done at the next open. In between it "
+                    f"drifts (now {1 - e1.gold / e1.equity:.0%} / {e1.gold / e1.equity:.0%}; 11% to 29% in gold in the backtest).\n"
+                    "- The fixed gold isn't sold when a stock needs money. The system part's own spare cash also sits in gold, as in its own view.\n"
+                    "- Backtest, 2016 to 18 Dec 2026: 32.9% a year, worst fall -19.8% (system alone: 35.8% and -27.6%).\n"
+                    "- The worst fall was in 2022, a year in which gold rose. If gold and stocks fall together, this won't help.\n"
+                    "- These years were used for many tests and delisted stocks are missing, so expect less.")
+
+
 # ------------------------------------------------------------------ Today
 if page == "Today":
     st.title("Today")
@@ -412,9 +538,15 @@ if page == "Today":
 elif page == "Paper portfolio":
     from canslim import paper
     st.title("Paper portfolio")
-    if st.radio("Portfolio", ["Our system (CAN SLIM)", "Momentum + half gold"], horizontal=True,
-                label_visibility="collapsed", key="paper_view") == "Momentum + half gold":
-        momgold_portfolio()
+    view = st.radio("Portfolio", ["Our system (CAN SLIM)", "Our picks + gap-ups + gold", "80% system + 20% gold", "Momentum + half gold"], horizontal=True,
+                    label_visibility="collapsed", key="paper_view")
+    if view != "Our system (CAN SLIM)":
+        if "gap-ups" in view:
+            gapgold_portfolio()
+        elif "20% gold" in view:
+            goldslice_portfolio()
+        else:
+            momgold_portfolio()
         st.stop()
     E = q("SELECT * FROM paper_equity ORDER BY date")
     if E.empty:
