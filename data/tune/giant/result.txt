@@ -1,0 +1,8 @@
+CHOOSE 2016 to 1 Oct 2026
+Nifty 500 + dividends               13.0%  worst  -38.2  ratio 0.34 | 2016  11.4  2020  17.6  2023  11.0
+G0                                  26.9%  worst  -36.7  ratio 0.73 | 2016  11.4  2020  47.0  2023  29.7
+G1                                  17.4%  worst  -39.4  ratio 0.44 | 2016  10.5  2020  32.8  2023  13.6
+G2                                  23.5%  worst  -54.7  ratio 0.43 | 2016   9.2  2020  29.5  2023  35.4
+G3                                  19.9%  worst  -50.0  ratio 0.40 | 2016   5.3  2020  44.1  2023  19.2
+pass the choosing rule: none
+STOP: steadiness adds nothing on 2016-2026 (per plan)

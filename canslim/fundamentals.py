@@ -184,6 +184,8 @@ def update(names: list, max_age_days: float = 7) -> None:
                 for k in ("history_s", "nse_q", "nse_tried"):
                     if k in old and k not in d:
                         d[k] = old[k]
+                if not d.get("industry") and old.get("industry"):          # the page sometimes comes without its sector line (2026-12-24)
+                    d["industry"] = old["industry"]
                 if d.get("basis") == "consolidated" and "history_s" not in d and d.get("company_id"):
                     hq = [x[0] for x in (d.get("history") or {}).get("Quarter Sales") or [] if x[1] is not None]
                     if hq and len(pd.date_range(min(hq), max(hq), freq="QE")) > len(set(hq)):

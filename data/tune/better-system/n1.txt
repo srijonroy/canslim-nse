@@ -1,0 +1,12 @@
+results filings 121782, matched to a stock 98%
+upgrades: 645 events, 100% matched to a stock, 397 liquid enough
+from 2016-01-11 | new events 964 in the universe 964 by year {2016: 29, 2017: 72, 2018: 73, 2019: 45, 2020: 50, 2021: 135, 2022: 33, 2023: 136, 2024: 131, 2025: 132, 2026: 128}
+Nifty 500 + dividends               13.5%  worst  -38.2  ratio 0.35 | 2018   3.6  2020  17.6  2023  11.0
+N1 new events                       10.0%  worst  -71.1  ratio 0.14 | 2016  -5.2  2020  18.5  2023  20.9
+      186 closed trades, won 54%, average 16.2%, median 3.1%, in stocks 90%
+   without its 5 best                7.9%  worst  -70.9  ratio 0.11 | 2018 -27.6  2020  13.0  2023  19.3
+   without its 10 best               5.1%  worst  -70.3  ratio 0.07 | 2018 -27.1  2020  11.9  2023  13.1
+   double cost                       9.4%  worst  -71.4  ratio 0.13 | 2018 -28.3  2020  17.8  2023  20.2
+   a day late                        9.6%  worst  -68.9  ratio 0.14 | 2018 -26.3  2020  18.3  2023  19.6
+   40 slots                         13.1%  worst  -67.3  ratio 0.20 | 2018 -26.0  2020  28.2  2023  24.2
+   idle money in gold               12.8%  worst  -70.3  ratio 0.18 | 2018 -27.3  2020  20.0  2023  23.1

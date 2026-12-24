@@ -65,6 +65,14 @@ def connect() -> sqlite3.Connection:
     return c
 
 
+def add_columns(c, table: str, *cols: str):
+    """Adds missing REAL columns to a table made before they existed."""
+    have = {r[1] for r in c.execute(f"PRAGMA table_info({table})")}
+    for col in cols:
+        if col not in have:
+            c.execute(f"ALTER TABLE {table} ADD COLUMN {col} REAL")
+
+
 def _ds(d) -> str:
     return pd.Timestamp(d).strftime("%Y-%m-%d")
 

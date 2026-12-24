@@ -97,8 +97,10 @@ def eps_events(fund: dict) -> dict:
 def panels(ctx) -> dict:
     if "P" in _C:
         return _C["P"]
-    f = OUT / "eps_panels.pkl"
-    if f.exists() and f.stat().st_mtime > (ROOT / "data" / "cache" / "build.pkl").stat().st_mtime:
+    # each build has its own cache: the 2026-12-08 daily rerun read the weekly one, so stocks "failed" on 4 days out of 5
+    daily = getattr(ctx.lab, "daily", False)
+    f = OUT / ("eps_panels_daily.pkl" if daily else "eps_panels.pkl")
+    if f.exists() and f.stat().st_mtime > (ROOT / "data" / "cache" / ("build_daily.pkl" if daily else "build.pkl")).stat().st_mtime:
         _C["P"] = pd.read_pickle(f)
         return _C["P"]
     say("building EPS panels ...")
@@ -159,7 +161,7 @@ def breakout_mask(ctx, lenient=False) -> pd.DataFrame:
     if key in _C:
         return _C[key]
     daily = getattr(ctx.lab, "daily", False)          # daily build (2026-12-08): its own cached mask
-    f = OUT / (("breakout_mask_lenient" if lenient else "breakout_mask") + ("_daily" if daily else "") + ".parquet")
+    f = OUT / (("breakout_mask_lenient" if lenient else "breakout_mask") + ("_daily_v2" if daily else "") + ".parquet")
     built = ROOT / "data" / "cache" / ("build_daily.pkl" if daily else "build.pkl")
     if f.exists() and f.stat().st_mtime > built.stat().st_mtime:
         _C[key] = pd.read_parquet(f)

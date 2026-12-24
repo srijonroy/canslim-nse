@@ -37,10 +37,12 @@ ROOT = Path(__file__).resolve().parent.parent
 REPORTS = ROOT / "data" / "reports"
 HISTORY = ROOT / "data" / "history"
 LOG = ROOT / "data" / "daily.log"
-# The paper portfolios other than the main one (exact list, no limit, trailing stop, idle cash in a fund).
-# Code and past data kept; set True to run them again.
+# The paper portfolios other than the main one (exact list, no limit, trailing stop, idle cash in a fund or gold,
+# gap-ups, momentum + gold, three-way, rating upgrades). Code and past data kept; set True to run them again.
 EXTRA_PORTFOLIOS = False
-GAPGOLD = True                    # our picks + earnings gap-ups + gold, third paper portfolio (user, 2026-12-23); also its 80% + 20% gold version
+GAPGOLD = True                    # our picks + earnings gap-ups + gold, third paper portfolio (user, 2026-12-23)
+GOLDSLICE = False                 # 80% of the one above + 20% gold; taken out of the app on 2026-12-24 (user), code and past data kept
+NEWMIX = True                     # stocks + gold futures + Bitcoin paper portfolio from 1 January 2026 (user, 2026-12-24)
 MOMGOLD = True                    # momentum + half gold paper portfolio, kept beside the main one (user, 2026-12-21)
 
 # book rules as tuned in canslim.tune (data/tune/final.json)
@@ -76,18 +78,29 @@ def update_prices():
     except Exception as e:
         log(f"BSE-only list update failed: {e}")
     prices.update(syms, 3, fy, quiet=True)
-    if MOMGOLD or GAPGOLD or EXTRA_PORTFOLIOS:
-        try:                                       # gold, held by several of the paper portfolios
+    if MOMGOLD or GAPGOLD or NEWMIX or EXTRA_PORTFOLIOS:
+        try:                                       # gold, held by two of the paper portfolios
             from canslim import momgold
             momgold.update_gold(fy)
         except Exception as e:
             log(f"gold price update failed: {e}")
+    if NEWMIX:
+        try:                                       # Bitcoin and the dollar rate for the new mix (Yahoo, Binance as the second source)
+            from canslim import newmix
+            log(f"Bitcoin prices {newmix.update_btc()}")
+        except Exception as e:
+            log(f"Bitcoin price update failed: {e}")
     if EXTRA_PORTFOLIOS:              # off since 2026-12-21 (user: one system, not many)
         try:                                       # the ETF that holds the idle cash of one experimental portfolio
             from canslim import cashfund
             cashfund.update_fund(fy)
         except Exception as e:
             log(f"fund price update failed: {e}")
+        try:                                       # the US fund of the three-way portfolio (Yahoo)
+            from canslim import threeway
+            threeway.update_us()
+        except Exception as e:
+            log(f"US fund price update failed: {e}")
 
 
 def recent_reporters(pages: int = 10) -> list:
@@ -669,6 +682,12 @@ def run(skip_update=False, skip_fund=False):
                                                       if len(t2) else ""))
         except Exception as e:
             log(f"200-day touch failed: {e}\n{traceback.format_exc()}")
+        try:                                   # stocks that have been beating the market for weeks: app page "On the move"
+            from canslim import movers
+            Fx = factors.price_factors(P)
+            log(f"on the move: {movers.run(c, P, factors.universe_mask(P, Fx), {k: f['industry'] for k, f in fund.items()})}")
+        except Exception as e:
+            log(f"on the move failed: {e}\n{traceback.format_exc()}")
         try:                                   # earnings gap-up list (epgap.py): information only, app page "Earnings gap-up"
             from canslim import epgap
             Fx = factors.price_factors(P)
@@ -681,6 +700,11 @@ def run(skip_update=False, skip_fund=False):
         st = holdings.store_status(c, d.strftime("%Y-%m-%d"))
         from canslim import paper
         log(f"paper portfolio: {paper.run(c)}")
+        try:                                   # the same system as if started on 1 January 2026 (user, 2026-12-24)
+            from canslim import thisyear
+            log(f"this year's portfolio: {thisyear.run(c)}")
+        except Exception as e:
+            log(f"this year's portfolio failed: {e}\n{traceback.format_exc()}")
         if MOMGOLD or EXTRA_PORTFOLIOS:
             try:                                   # not CAN SLIM: 20 momentum stocks and gold, once a month
                 from canslim import momgold
@@ -696,11 +720,33 @@ def run(skip_update=False, skip_fund=False):
                 log(f"picks + gap-ups + gold portfolio: {n} new gap-ups, {gapgold.run(c)}")
             except Exception as e:
                 log(f"picks + gap-ups + gold portfolio failed: {e}\n{traceback.format_exc()}")
-            try:                                   # 80% of the one above, 20% always in gold; needs gapgold first
-                from canslim import goldslice
-                log(f"80% system + 20% gold portfolio: {goldslice.run(c)}")
+            if GOLDSLICE:
+                try:                               # 80% of the one above, 20% always in gold; needs gapgold first
+                    from canslim import goldslice
+                    log(f"80% system + 20% gold portfolio: {goldslice.run(c)}")
+                except Exception as e:
+                    log(f"80% system + 20% gold portfolio failed: {e}\n{traceback.format_exc()}")
+        if NEWMIX:
+            try:                                   # 70% stocks, 20% Bitcoin rule, 10% margin + gold futures; needs the gap-ups stored above
+                from canslim import newmix
+                log(f"new mix portfolio: {newmix.run(c)}")
             except Exception as e:
-                log(f"80% system + 20% gold portfolio failed: {e}\n{traceback.format_exc()}")
+                log(f"new mix portfolio failed: {e}\n{traceback.format_exc()}")
+            try:                                   # picks + gap-ups + gold, but strong results jumps get a slot at once; needs the gap-ups stored above
+                from canslim import strongjump
+                log(f"strong jumps portfolio: {strongjump.run(c, P)}")
+            except Exception as e:
+                log(f"strong jumps portfolio failed: {e}\n{traceback.format_exc()}")
+            try:                                   # picks + gap-ups + gold, but sold for the rules only after failing two of them (user, 2026-12-24)
+                from canslim import holdlonger
+                log(f"sells after 2 failed rules portfolio: {holdlonger.run(c)}")
+            except Exception as e:
+                log(f"sells after 2 failed rules portfolio failed: {e}\n{traceback.format_exc()}")
+            try:                                   # every system from 1 January in one table; needs all of the above
+                from canslim import sidebyside
+                log(f"side by side: {sidebyside.run(c, P)}")
+            except Exception as e:
+                log(f"side by side failed: {e}\n{traceback.format_exc()}")
         if EXTRA_PORTFOLIOS:              # off since 2026-12-21 (user: one system, not many)
             try:                                   # portfolio that holds exactly the list (app page "Paper portfolio")
                 from canslim import picktrack
@@ -717,6 +763,29 @@ def run(skip_update=False, skip_fund=False):
                 log(f"cash-in-fund portfolio: {cashfund.run(c)}")
             except Exception as e:
                 log(f"cash-in-fund portfolio failed: {e}\n{traceback.format_exc()}")
+            try:                                   # the main rules with idle cash in gold
+                from canslim import pickgold
+                log(f"our picks + gold portfolio: {pickgold.run(c)}")
+            except Exception as e:
+                log(f"our picks + gold portfolio failed: {e}\n{traceback.format_exc()}")
+            try:                                   # experiment: empty slots filled with earnings gap-ups
+                from canslim import gapfill
+                Fx = factors.price_factors(P)
+                n = gapfill.store_signals(c, P, factors.universe_mask(P, Fx), Fx["rs_ibd"], fund,
+                                          P["close"].index[-gapfill.LOOK_BACK:], found=f"{d:%Y-%m-%d}")
+                log(f"gap-up portfolio: {n} new signals, {gapfill.run(c)}")
+            except Exception as e:
+                log(f"gap-up portfolio failed: {e}\n{traceback.format_exc()}")
+            try:                                   # a third each: momentum stocks, gold, US technology; needs momgold first
+                from canslim import threeway
+                log(f"three-way portfolio: {threeway.run(c)}")
+            except Exception as e:
+                log(f"three-way portfolio failed: {e}\n{traceback.format_exc()}")
+            try:                                   # half rating upgrades, half momentum + gold; needs momgold first
+                from canslim import upgrades
+                log(f"rating upgrades portfolio: {upgrades.run(c, P)}")
+            except Exception as e:
+                log(f"rating upgrades portfolio failed: {e}\n{traceback.format_exc()}")
         c.close()
         log(f"database updated: {db.DB.name}" + (f", {len(st)} holdings: " + ", ".join(
             f"{r.symbol} {r.light}" for r in st.itertuples()) if len(st) else ""))

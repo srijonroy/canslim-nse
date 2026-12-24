@@ -6,12 +6,14 @@ company, including the number of holders per category -- O'Neil's "number of fun
 Point-in-time: each filing carries its authorisation date (Fld_AuthoriseDate); a quarter is only "known" from
 that date (fallback: quarter end + 21 days, the SEBI deadline), so backtests have no look-ahead.
 
-Stored: data/shp/<SYM>.json  {qcode: {"filed": "YYYY-MM-DD"|None, "rows": {fld_id: [holders, pct]}}}
+Stored: data/shp/<SYM>.json  {qcode: {"filed": "YYYY-MM-DD"|None, "rows": {fld_id: [holders, pct]},
+                                        "named": [[fld_id, holder name, pct], ...]}}   (named = every holder of 1%+)
 Category ids (stable across the 2016 and 2023 formats):
   10041 mutual funds | 10065 all institutions (old) | 10139 + 10141 domestic + foreign institutions (new)
   10045 FPI (old)    | 10120 + 10121 FPI cat I + II (new)
 
-usage: python -m canslim.shp --pool          (stocks that ever passed the current rules)
+usage: python -m canslim.shp --files         (every stock with fundamentals, light; also named 1%+ holders)
+       python -m canslim.shp --pool          (stocks that ever passed the current rules)
        python -m canslim.shp --syms MCX,RPEL
        python -m canslim.shp --all           (every stock with fundamentals; ~1.5 h)
 """
@@ -60,28 +62,33 @@ def bse_codes() -> dict:
 
 
 def _get(code, q):
-    for i in range(3):
+    # BSE often stalls a request for 20-40 s (seen Dec 2026); a short timeout and a quick retry is far faster than waiting
+    for i in range(12):
         try:
-            r = _s.get(API + f"Corp_shpSec_SHPPubShold_ng/w?SCRIPCODE={code}&QtrCode={q}.00", timeout=30)
+            r = _s.get(API + f"Corp_shpSec_SHPPubShold_ng/w?SCRIPCODE={code}&QtrCode={q}.00", timeout=(3, 5))
             j = r.json()
+            if not j.get("Table1"):
+                raise ValueError("empty answer")      # BSE sends empty tables when throttling; retry
             filed = ((j.get("Table") or [{}])[0].get("Fld_AuthoriseDate") or "")[:10] or None
             rows = {x["Fld_Id"]: [x["Fld_NoOfShareHolders"] or 0, float(x["Fld_TotalPercentageOf_A_B_C2"] or 0)]
                     for x in j.get("Table1", []) if x.get("Fld_Id") in KEEP and x.get("Fld_ShareHolderName") is None}
-            return {"filed": filed, "rows": rows}
+            named = [[x["Fld_Id"], x["Fld_ShareHolderName"].strip(), float(x["Fld_TotalPercentageOf_A_B_C2"] or 0)]
+                     for x in j.get("Table1", []) if (x.get("Fld_ShareHolderName") or "").strip()]
+            return {"filed": filed, "rows": rows, "named": named}
         except Exception:
-            time.sleep(2 * (i + 1))
+            time.sleep(0.5 if i < 8 else 5)
     return None
 
 
-def fetch(sym: str, code: str) -> int:
+def fetch(sym: str, code: str, first: int = FIRST_Q) -> int:
     f = OUT / f"{sym}.json"
     d = json.loads(f.read_text()) if f.exists() else {}
     new = 0
-    for q in range(FIRST_Q, last_q() + 1):
+    for q in range(max(first, FIRST_Q), last_q() + 1):
         k = str(q)
         if k in d and (d[k]["rows"] or q < last_q() - 2):   # keep filled quarters; retry empty recent ones
-            if not d[k]["rows"] or "10098" in d[k]["rows"]:
-                continue                                    # filled before 10098 was kept -> fetch again
+            if (not d[k]["rows"] or "10098" in d[k]["rows"]) and "named" in d[k]:
+                continue                                    # filled before 10098 / named holders were kept -> fetch again
 
         r = _get(code, q)
         if r is not None:
@@ -132,12 +139,16 @@ def main():
     g.add_argument("--syms")
     g.add_argument("--pool", action="store_true")
     g.add_argument("--all", action="store_true")
+    g.add_argument("--files", action="store_true", help="every symbol with a fundamentals file (no heavy loading)")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--from-q", type=int, default=FIRST_Q, help="first BSE quarter code to fetch (131 = Sep 2026)")
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     codes = bse_codes()
     if a.syms:
         syms = a.syms.split(",")
+    elif a.files:
+        syms = sorted(f.stem for f in (ROOT / "data" / "fundamentals").glob("*.json"))
     else:
         from canslim import tune
         lab = tune.Lab()
@@ -153,7 +164,7 @@ def main():
     t0, done = time.time(), 0
 
     def one(s):
-        return s, fetch(s, codes[s])
+        return s, fetch(s, codes[s], a.from_q)
     with ThreadPoolExecutor(a.workers) as ex:
         for s, n in ex.map(one, syms):
             done += 1

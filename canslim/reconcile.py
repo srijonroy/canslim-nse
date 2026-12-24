@@ -24,6 +24,12 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "tune" / "reconcile"
 
 
+def ranks(row: pd.Series, ind: dict) -> pd.DataFrame:
+    """One backtest day in the shape of the live snapshot, passing stocks only (any other stock counts as failing)."""
+    s = row.dropna().sort_values(ascending=False, kind="stable")
+    return pd.DataFrame({"sys_rank": range(1, len(s) + 1), "n_fail": 0, "industry": [ind.get(x) for x in s.index]}, index=s.index)
+
+
 def run(rebuild: bool = True) -> dict:
     from canslim.exp import Ctx
     if rebuild:
@@ -43,14 +49,18 @@ def run(rebuild: bool = True) -> dict:
         if b != s:
             days.append({"date": d, "live_only": sorted(s - b), "backtest_only": sorted(b - s)})
     first, last = min(live.index), max(live.index)
-    r = ctx.run(cfg=ctx.cfg(cash_yield=0.0), period=(first, last))
-    T = r.trades
-    bt = {(s, f"{pd.Timestamp(e):%Y-%m-%d}") for s, e in zip(T.sym, T.entry_date)} if len(T) else set()
+    # replay with the paper portfolio's own simulate(), fed with the backtest's rankings, lists and prices
+    from canslim import paper
+    from canslim.experiments.exact_list import fills, lists_of
+    sc = sc.loc[[pd.Timestamp(d) for d in sorted(live.index) if pd.Timestamp(d) in sc.index]]
+    r = paper.simulate([f"{d:%Y-%m-%d}" for d in sc.index], dict(c.execute("SELECT date, state FROM market")),
+                       lambda d: ranks(sc.loc[d], ctx.lab.ind), lists_of(sc, ctx.lab.ind), *fills(ctx.lab.P), top_from=paper.TOP_FROM)
+    bt = {(t["symbol"], t["entry_date"]) for t in r["trades"] if t["status"] == "closed"}
     P = pd.read_sql("SELECT symbol, entry_date, status FROM paper_trades", c)
     pp_closed = {(s, e) for s, e, st in zip(P.symbol, P.entry_date, P.status) if st == "closed"}
     paper_eq = c.execute("SELECT equity FROM paper_equity ORDER BY date DESC LIMIT 1").fetchone()
     c.close()
-    bt_eq = float(r.equity.iloc[-1] * 1e6)
+    bt_eq = float(r["eq"][-1]["equity"])
     out = {"run": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"), "scans": len(live), "first": first, "last": last,
            "days_differing": days, "closed_trades_only_in_backtest": sorted(bt - pp_closed),
            "closed_trades_only_in_paper": sorted(pp_closed - bt), "backtest_value": round(bt_eq),

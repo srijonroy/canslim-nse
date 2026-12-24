@@ -34,9 +34,20 @@ def _session():
 def cached_token():
     if TOKEN_FILE.exists():
         data = json.loads(TOKEN_FILE.read_text())
-        if data.get("date") == date.today().isoformat():
+        if data.get("date") == date.today().isoformat() and _expiry(data["access_token"]) > time.time() + 60:
             return data["access_token"]
     return None
+
+
+def _expiry(token: str) -> float:
+    """When the token stops working. They die at 06:00, so one made after midnight is dead the same
+    evening although its date is today (20 Dec 2026). Unreadable token = treat as expired."""
+    import base64
+    try:
+        body = token.split(".")[1]
+        return float(json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))["exp"])
+    except Exception:
+        return 0.0
 
 
 def _codes_from_tabs() -> list:

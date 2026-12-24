@@ -1,0 +1,9 @@
+results filings 121782, matched to a stock 98%
+Nifty 500 + dividends               13.0%  worst  -38.2  ratio 0.34 | 2016  11.4  2020  17.6  2023  11.0
+B3                                  22.2%  worst  -27.1  ratio 0.82 | 2016  12.4  2020  41.0  2023  18.9
+momentum + gold                     23.2%  worst  -21.3  ratio 1.09 | 2016  12.2  2020  29.1  2023  31.1
+HALF EACH                           22.9%  worst  -23.1  ratio 0.99 | 2016  12.5  2020  35.3  2023  25.0
+  double cost                       21.9%  worst  -23.2  ratio 0.94 | 2016  11.6  2020  34.3  2023  23.8
+  a day late                        22.6%  worst  -23.4  ratio 0.97 | 2016  12.6  2020  35.5  2023  23.8
+random stocks instead of jumps, half each, 30 runs: median 21.3%, range 19.8 to 23.7, worst fall median -22.2; jumps beat 24 of 30
+one-year periods behind the Nifty 500: half each 31% | momentum + gold 28% | B3 47%

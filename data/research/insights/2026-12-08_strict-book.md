@@ -6,6 +6,8 @@ tags: CAN SLIM, book, EPS, bases, breakouts, stop-loss, profit-taking
 takeaway: Live system 2016-22: 23.8% a year, Sharpe 1.21, worst drop -20.6%. Strict book version: 6.5%, Sharpe 0.38, worst drop -3.0% (2023+: 33.5% vs 6.0%). No single return to the book passes the bar.
 source: canslim/experiments/strict_book.py, data/tune/strict-book/results.csv
 ---
+**Correction, 2026-12-19: rows 1 to 3 and the strict rows below are wrong.** This rerun read weekly EPS data in a daily test. Correct figures: 2026-12-19_by-the-book.md. The conclusion is the same.
+
 **Question.** The live system departs from the book in several places (profit instead of EPS, softer A and sales rules, a trend template, no base breakouts, no stop-loss, no profit-taking). What does each departure cost or gain, and how does a strict book version do?
 
 **Method.** Same data, dates and costs as every test. One variant per departure, each changed alone from the live system, then the strict book version with all of them, and the strict entry with the live exit. Book thresholds fixed before running (see canslim/experiments/strict_book.py).

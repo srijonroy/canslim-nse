@@ -56,9 +56,9 @@ def simulate(system: pd.Series, fund: Fund, capital=CAPITAL, share=SHARE, cost=C
 def run(c=None) -> dict:
     own, c = c is None, c or db.connect()
     c.executescript(SCHEMA)
-    S = pd.read_sql("SELECT date, equity, nifty500, nifty50 FROM gapgold_equity ORDER BY date", c)
+    S = pd.read_sql("SELECT date, unit, nifty500, nifty50 FROM gapgold_equity ORDER BY date", c)          # unit: added money is no profit
     bars = gold_bars(pd.read_parquet(GOLD_FILE))
-    r = simulate(S.set_index("date").equity, Fund(bars))
+    r = simulate(S.set_index("date").unit * CAPITAL, Fund(bars))
     E = pd.DataFrame(r["eq"]).assign(nifty500=S.nifty500, nifty50=S.nifty50)
     last = E.date.iloc[-1]
     P = pd.DataFrame([] if r["due"] is None else [{"signal_date": last, "to_gold": r["due"]}])

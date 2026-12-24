@@ -41,6 +41,20 @@ class GapFill(unittest.TestCase):
         self.assertEqual((t["G"]["why"], t["G"]["exit_date"]), ("gave its slot to a CAN SLIM stock", DAYS[5]))
         self.assertEqual(t["S9"]["entry_date"], DAYS[5])
 
+    def test_new_money_pays_for_a_picked_stock(self):
+        px = flat(CS + ["S10"], S0=[100, 100, 300, 300, 300, 300, 300, 300], S1=[100, 100, 20, 20, 20, 20, 20, 20])
+        passing = {d: CS + ["S10"] for d in DAYS}
+        old, new = (gf.simulate(passing, UP, IND, {}, **px, top_from=x) for x in (None, DAYS[0]))
+        have = lambda r: {t["symbol"]: t for t in r["trades"] if t["status"] == "open"}
+        self.assertNotIn("S10", have(old))
+        e = new["eq"][-1]
+        self.assertAlmostEqual(have(new)["S10"]["invested"], new["eq"][2]["unit"] * gf.CAPITAL / gf.N, places=2)
+        self.assertGreater(e["added"], gf.CAPITAL)
+        self.assertAlmostEqual(e["equity"] - e["added"], sum(t["pnl"] for t in new["trades"]), places=4)
+        self.assertLessEqual(max(x["n_pos"] for x in new["eq"]), gf.N)
+        late = gf.simulate(passing, UP, IND, {}, **px, top_from=DAYS[-1])
+        self.assertEqual((old["eq"], old["trades"]), (late["eq"], late["trades"]))
+
     def test_no_room_means_no_gap_up(self):
         r, t = self.go({d: CS for d in DAYS}, {DAYS[0]: ["G"], DAYS[3]: ["G"]}, flat(CS + ["G"]))
         self.assertNotIn("G", t)

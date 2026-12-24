@@ -1,0 +1,4 @@
+results filings 121782, matched to a stock 98%
+upgrades: 645 events, 100% matched to a stock, 397 liquid enough
+insider: 2348 events, 98% matched to a stock, 1299 liquid enough
+2016-2026, random similar-sized stocks in the informed third: median 20.4%, range 18.1 to 22.3; thirds 22.5% beats 100 of 100

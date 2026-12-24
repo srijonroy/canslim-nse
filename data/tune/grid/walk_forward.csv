@@ -1,0 +1,9 @@
+year,D,best so far,20 best so far,middle of the grid,best pick beats % of grid,best one with hindsight,qualify,changes
+2019,14.924359,5.3354383,15.901956,11.789531,24.48,56.484867,78,"rs 0.9, n 5, per_ind 2, keep_rank 15, trail 0.25, buy_when above200, gap_days 120"
+2020,84.36392,113.51865,91.327934,40.454407,99.6,168.40715,85,"prox 0.75, rs 0.95, ext 0.25, n 5, trail 0.35, cool 10"
+2021,84.77253,90.45898,82.50894,63.91716,81.6125,243.83672,71,"np_yoy 60, n 5, keep_rank 15"
+2022,-22.343338,-21.315252,-23.40656,-6.207204,10.549999999999999,59.54436,68,"np_yoy 60, n 5, keep_rank 15"
+2023,114.777664,56.258713,79.461205,59.06409,45.665,173.16843,228,"prox 0.75, rs 0.95, ext 0.25, n 5, trail 0.35, cool 10"
+2024,42.53521,63.696754,46.131493,28.15488,95.35,190.04674,132,"cagr3 25, ext 0.4, rank mom_12_1, n 5, stop 0.1, buy_when confirmed, cool 10, gap_rank volume, gap_days 120, gap_slots 5"
+2025,7.869363,-2.0669699,3.6457858,4.314023,34.4325,87.624214,159,"cagr3 25, ext 0.4, rank mom_12_1, n 5, stop 0.1, buy_when confirmed, cool 10, gap_rank volume, gap_days 120, gap_slots 5"
+2026,36.6727,19.539368,14.881296,24.337841,41.5075,176.66667,119,"sales 15, npm_up 0, n 5, confirm 1, trail 0.25"

@@ -1,0 +1,16 @@
+results filings 121782, matched to a stock 98%
+upgrades: 645 events, 100% matched to a stock, 397 liquid enough
+insider: 2348 events, 98% matched to a stock, 1299 liquid enough
+Nifty 500 + dividends               18.4%  worst  -16.2  ratio 1.14 | 2012  18.4  2014  18.4
+Midcap150 Momentum 50 + 0.8%        12.4%  worst   -7.8  ratio 1.58 | 2012  25.4  2014   0.8
+momentum + gold                     12.6%  worst  -19.4  ratio 0.65 | 2012  11.0  2014  14.0
+informed stocks alone               18.3%  worst  -14.8  ratio 1.24 | 2012   4.0  2014  34.2
+THIRDS                              14.6%  worst  -14.9  ratio 0.98 | 2012   8.7  2014  20.6
+  double cost                       13.9%  worst  -15.2  ratio 0.92 | 2012   8.1  2014  19.8
+  a day late                        14.3%  worst  -15.3  ratio 0.93 | 2012   8.2  2014  20.4
+  no 5 best informed, no 5 best momentum  11.9%  worst  -15.1  ratio 0.79 | 2012   8.6  2014  15.1
+  delisted = 0                      14.3%  worst  -15.1  ratio 0.95 | 2012   7.9  2014  20.9
+  without gold (half, half)         23.9%  worst  -16.2  ratio 1.47 | 2012  11.7  2014  37.0
+  gold earns nothing                15.6%  worst  -11.0  ratio 1.42 | 2012   7.8  2014  23.7
+one-year periods behind: the Nifty 500 74%, the midcap momentum index 36%
+by year, thirds / midcap momentum / Nifty 500: 2012 +17/+56/+33  2013 +1/+1/+5  2014 +32/+1/+40  2015 +10/+1/+1

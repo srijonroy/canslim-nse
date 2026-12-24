@@ -4,6 +4,7 @@ GOLDBEES. Third view on the app's Paper portfolio page (user, 2026-12-23).
 Test: studies/gold_gaps/test.py, plan data/tune/better-system/PLAN9.md. Uses gapfill.simulate, the same code as the test, on the
 stored scans. The nightly run stores each gap-up with the date it was found (gap_signals); one found late is never bought.
 gapkeep_* tables: the user's version, shown beside it: gap-ups are never sold to make room, new money is added instead.
+From scan paper.TOP_FROM on, new money pays for a picked stock when the money runs out (`added`, `unit`).
 Everything up to START is a replay. Rebuilt from data/canslim.db on every run. Nothing is ever ordered.
 
 usage: python -m canslim.gapgold
@@ -13,7 +14,7 @@ import pandas as pd
 from canslim import db, gapfill
 from canslim.cashfund import Fund, load
 from canslim.momgold import GOLD_FILE
-from canslim.paper import ohlc
+from canslim.paper import TOP_FROM, ohlc
 from canslim.pickgold import gold_bars
 from canslim.picktrack import N50, N500, index_at, index_px
 
@@ -21,7 +22,8 @@ START = "2026-12-22"                      # last scan before this portfolio exis
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS gapgold_equity(
-  date TEXT PRIMARY KEY, equity REAL, cash REAL, gold REAL, n_pos INTEGER, n_gap INTEGER, market TEXT, nifty500 REAL, nifty50 REAL);
+  date TEXT PRIMARY KEY, equity REAL, cash REAL, gold REAL, n_pos INTEGER, n_gap INTEGER, market TEXT, nifty500 REAL, nifty50 REAL,
+  added REAL, unit REAL);
 CREATE TABLE IF NOT EXISTS gapgold_trades(
   symbol TEXT, kind TEXT, bought_as TEXT, signal_date TEXT, entry_date TEXT, entry REAL, shares REAL, invested REAL,
   exit_signal_date TEXT, exit_date TEXT, exit REAL, value REAL, pnl REAL, ret REAL, why TEXT, status TEXT, price_date TEXT);
@@ -40,6 +42,7 @@ def run(c=None) -> dict:
     own = c is None
     c = c or db.connect()
     c.executescript(gapfill.SCHEMA + SCHEMA)
+    db.add_columns(c, "gapgold_equity", "added", "unit")
     passing, market, industry = load(c)
     last = list(passing)[-1]
     gaps, ind = {}, {}
@@ -53,12 +56,10 @@ def run(c=None) -> dict:
         cl = index_px(name).close
         bench[col] = [index_at(cl, d) for d in passing]
     for kind, keep in (("gapgold", False), ("gapkeep", True)):
-        r = gapfill.simulate(passing, market, lambda s, d: industry(s, d) or ind.get(s), gaps, fund=fund, add_money=keep)
+        r = gapfill.simulate(passing, market, lambda s, d: industry(s, d) or ind.get(s), gaps, fund=fund, add_money=keep, top_from=None if keep else TOP_FROM)
         for h in r["trades"]:
             h["price_date"] = f"{ohlc(h['symbol']).close.loc[:pd.Timestamp(last)].dropna().index[-1]:%Y-%m-%d}"
         E = pd.DataFrame(r["eq"]).rename(columns={"fund": "gold"}).assign(**bench)
-        if not keep:
-            E = E.drop(columns=["added", "unit"])
         P = pd.DataFrame([{"signal_date": last, "symbol": s, "side": "BUY", "reason": k} for s, k in r["buy"]] +
                          [{"signal_date": last, "symbol": s, "side": "SELL", "reason": w} for s, w in r["sell"].items()])
         T = pd.DataFrame(r["trades"]).drop(columns=["nfail", "peak"], errors="ignore")

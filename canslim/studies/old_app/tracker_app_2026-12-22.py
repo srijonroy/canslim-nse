@@ -264,7 +264,6 @@ page = st.sidebar.radio("Page", ["Today", "On the move", "Past picks", "Earnings
 st.sidebar.caption(f"Database: {db.DB}\n\nLatest scan: {dates[0] if dates else 'none'}")
 st.sidebar.caption("Research only. No orders are placed.")
 st.sidebar.divider()
-st.sidebar.markdown("**Srijon Roy**")
 st.sidebar.caption("Click any stock (a table row or a symbol chip) to see its chart on the right.")
 chart_panel()
 

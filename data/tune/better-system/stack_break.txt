@@ -1,0 +1,16 @@
+C1                                  23.8%  worst  -21.8  ratio 1.09 | 2016  15.1  2020  24.2  2023  33.4
+  double cost                       23.0%  worst  -21.8  ratio 1.06 | 2016  14.4  2020  23.6  2023  32.5
+  a day late                        23.6%  worst  -21.7  ratio 1.08 | 2016  14.5  2020  24.4  2023  33.3
+  futures premium 10%               23.8%  worst  -21.8  ratio 1.09 | 2016  15.1  2020  24.2  2023  33.4
+  S&P 500 instead                   21.5%  worst  -23.6  ratio 0.91 | 2016  13.2  2020  23.3  2023  29.4
+  without the 5 best stocks         22.1%  worst  -22.5  ratio 0.98 | 2016  15.0  2020  19.5  2023  32.4
+  gold and US at 8% a year          15.4%  worst  -22.2  ratio 0.69 | 2016   7.2  2020  15.8  2023  24.3
+  M4 with gold at 8%                18.5%  worst  -21.6  ratio 0.85 | 2016   7.9  2020  24.2  2023  26.0
+C1                                  15.8%  worst  -40.2  ratio 0.39 | 2006  35.3  2008  -2.0  2010  16.8  2013  15.4
+  double cost                       15.2%  worst  -40.4  ratio 0.38 | 2006  34.4  2008  -2.3  2010  16.1  2013  14.8
+  a day late                        15.6%  worst  -40.1  ratio 0.39 | 2006  35.5  2008  -1.8  2010  16.5  2013  14.7
+  futures premium 10%               15.8%  worst  -40.2  ratio 0.39 | 2006  35.3  2008  -2.0  2010  16.8  2013  15.4
+  S&P 500 instead                   13.7%  worst  -40.1  ratio 0.34 | 2006  33.7  2008  -4.9  2010  15.5  2013  12.9
+  without the 5 best stocks         14.0%  worst  -39.7  ratio 0.35 | 2006  25.0  2008  -1.6  2010  16.9  2013  15.0
+  gold and US at 8% a year          12.5%  worst  -41.8  ratio 0.30 | 2006  32.0  2008  -4.9  2010  13.4  2013  12.0
+  M4 with gold at 8%                14.0%  worst  -47.8  ratio 0.29 | 2006  51.6  2008  -7.0  2010  14.0  2013   7.5

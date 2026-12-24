@@ -1,0 +1,6 @@
+realised gains 8.46 of a total gain of 11.96 (the rest is still open) | share of gains short-term 76% | tax as % of the portfolio by tax year [(2016, np.float64(0.0)), (2017, np.float64(0.0)), (2018, np.float64(0.9)), (2019, np.float64(2.1)), (2020, np.float64(1.1)), (2021, np.float64(2.2)), (2022, np.float64(6.4)), (2023, np.float64(0.6)), (2024, np.float64(5.7)), (2025, np.float64(1.9)), (2026, np.float64(0.0)), (2027, np.float64(0.5))]
+momentum, 20 stocks                      before tax  26.9%  after tax  24.4%  worst fall  -36.7%
+half momentum, half gold                 before tax  23.2%  after tax  21.3%  worst fall  -21.3%
+Nifty 500 fund, 0.2% fee                 before tax  12.8%  after tax  11.8%  worst fall  -38.2%
+Nifty500 Momentum 50 fund, 0.4% fee      before tax  17.2%  after tax  16.0%  worst fall  -38.6%
+Midcap150 Momentum 50 fund, 0.4% fee     before tax  19.4%  after tax  18.2%  worst fall  -39.1%

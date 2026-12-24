@@ -265,7 +265,6 @@ page = st.navigation({head: [st.Page(lambda: None, title=t, url_path=t.lower().r
                       for head, items in MENU.items()}, expanded=True).title     # the page itself is drawn further down
 st.sidebar.caption(f"Latest scan: {dates[0] if dates else 'none'}  \nClick any stock to see its chart.  \n"
                    "Research only. No orders are placed.")
-st.sidebar.markdown("**Srijon Roy**")
 chart_panel()
 
 
@@ -278,16 +277,20 @@ def inr(v, sign=False) -> str:
     return ("-" if round(v) < 0 else "+" if sign else "") + "Rs " + tail
 
 
-def performance(E, name, main="Main portfolio", short=None):
+def performance(E, name, main="Main portfolio", added=None, short=None):
     """Value and gap to both indices, then all lines as % change since the start. E: date, equity, nifty500,
     nifty50 and, for an experiment, main = the value of the portfolio it is compared with (labelled `main`).
     short: a shorter name for the grey labels, which cut off long ones."""
+    if "unit" in E and E.unit.notna().all():         # time-weighted: money put in later is not profit
+        E = E.assign(value=E.equity, equity=E.unit)
+    else:
+        E = E.assign(value=E.equity)
     e0, e1 = E.iloc[0], E.iloc[-1]
     mine = e1.equity / e0.equity - 1
     lines = {"equity": name, **({"main": main} if "main" in E.columns else {}),
              "nifty500": "Nifty 500", "nifty50": "Nifty 50"}
     cols = st.columns(len(lines))
-    cols[0].metric(f"{name} portfolio", inr(e1.equity), f"{pct(mine)} ({inr(e1.equity - e0.equity, True)})")
+    cols[0].metric(f"{name} portfolio", inr(e1.value), f"{pct(mine)} ({inr(e1.value - (added or e0.value), True)})")
     for box, k in zip(cols[1:], list(lines)[1:]):
         r = e1[k] / e0[k] - 1
         box.metric(lines[k], pct(r), f"{short or name.lower()} {abs(mine - r) * 100:.1f} points {'ahead' if mine >= r else 'behind'}",
@@ -306,6 +309,70 @@ def performance(E, name, main="Main portfolio", short=None):
         width="stretch")
 
 
+def sector_leaders(d, top=3) -> pd.DataFrame:
+    """The strongest `top` stocks of every sector in the top fifth on scan d, and which of its stocks pass every rule (user, 2026-12-24)."""
+    S = q("SELECT r.grp, r.strength, r.weeks_top, s.symbol, s.rs, s.n_fail FROM sector_radar r JOIN snapshot s ON s.date=r.date AND s.industry=r.grp WHERE r.date=? AND r.strength>=80 ORDER BY r.strength DESC, s.rs DESC", [d])
+    rows = []
+    for g, x in S.groupby("grp", sort=False):
+        best = [f"{r.symbol} ({r.rs:.0f})" for r in x.dropna(subset=["rs"]).head(top).itertuples()]
+        rows.append({"sector": g, "strength": x.strength.iloc[0], "weeks": int(x.weeks_top.iloc[0]), **{n: v for n, v in zip(("strongest", "second", "third"), best + [""] * top)},
+                     "pass all 8 rules": ", ".join(x.symbol[x.n_fail == 0]) or "none"})
+    return pd.DataFrame(rows)
+
+
+def sector_ranking(d, g) -> pd.DataFrame:
+    """Every scanned stock of sector g on scan d, strongest first."""
+    S = q("SELECT symbol, rs, prox_high, np_yoy, sales_yoy, roe, n_fail, failed FROM snapshot WHERE date=(SELECT MAX(date) FROM snapshot WHERE date<=?) AND industry=? ORDER BY rs DESC", [d, g])
+    held = set(q("SELECT symbol FROM paper_trades WHERE entry_date<=? AND (exit_date IS NULL OR exit_date>?)", [d, d]).symbol)
+    S["rank"], S["from_high"] = range(1, len(S) + 1), 1 - S.prox_high
+    now = {}
+    for s in S.symbol:
+        c_ = price_ema(s).close.loc[:pd.Timestamp(d)].dropna()
+        now[s] = [c_.iloc[-1] / c_.iloc[-1 - n] - 1 if len(c_) > n else None for n in (21, 63)]
+    S["m1"], S["m3"] = [now[s][0] for s in S.symbol], [now[s][1] for s in S.symbol]
+    S["rules"] = ["no profit data" if pd.isna(n) else "passes all 8" if n == 0 else f"fails 1: {f}" if n == 1 else f"fails {int(n)}" for n, f in zip(S.n_fail, S.failed)]
+    S["held"] = ["yes" if s in held else "" for s in S.symbol]
+    return S[["rank", "symbol", "rs", "rules", "m1", "m3", "from_high", "np_yoy", "sales_yoy", "roe", "held"]]
+
+
+def one_rule_away(d) -> pd.DataFrame:
+    """Stocks that fail exactly one of the 8 rules on scan d, strongest first: which rule, what they have and what it needs (user, 2026-12-24)."""
+    S = q("SELECT symbol, failed, close, rs, prox_high, np_yoy, sales_yoy, ttm_cagr3, roe, industry FROM snapshot WHERE date=? AND n_fail=1 ORDER BY rs DESC", [d])
+    known = lambda v, f: "not known" if pd.isna(v) else f.format(v)
+    rules = {"Uptrend": ("uptrend", lambda r: "not in an uptrend", "price > 50 > 150 > 200-day"), "Within 15%": ("near its high", lambda r: known(100 - 100 * r.prox_high, "{:.1f}% below"), "15% or less"),
+             "Quarterly": ("quarterly profit", lambda r: known(r.np_yoy, "{:+.0f}%"), "+25%"), "Sales": ("sales", lambda r: known(r.sales_yoy, "{:+.0f}%"), "+20%, or 2 strong quarters"),
+             "3-year": ("3-year profit growth", lambda r: known(r.ttm_cagr3, "{:.1f}% a year"), "15% a year"), "ROE": ("ROE", lambda r: known(r.roe, "{:.1f}%"), "20%"),
+             "RS rating": ("strongest 20%", lambda r: known(r.rs, "RS {:.0f}"), "RS 80"), "Net profit": ("net margin", lambda r: "not above a year ago", "above a year ago")}
+    rule = [next((v for k, v in rules.items() if r.failed.startswith(k)), (r.failed, lambda r: "", "")) for r in S.itertuples()]
+    S["fails"], S["now"], S["needs"] = [x[0] for x in rule], [x[1](r) for x, r in zip(rule, S.itertuples())], [x[2] for x in rule]
+    S["from_high"] = 1 - S.prox_high
+    past = q("SELECT date, symbol FROM snapshot WHERE date<=? AND n_fail=1", [d]).groupby("date").symbol.apply(set)
+    back = [past.get(x, set()) for x in dates if x <= d]
+    S["days"] = [next((i for i, x in enumerate(back) if s not in x), len(back)) for s in S.symbol]
+    return S[["symbol", "fails", "now", "needs", "days", "close", "rs", "from_high", "np_yoy", "sales_yoy", "ttm_cagr3", "roe", "industry"]]
+
+
+def next_trades(P):
+    """What trades at the next open. P: symbol, side, reason."""
+    if len(P):
+        st.info("At the next open: " + "; ".join(f"{r.side.lower()} {r.symbol} ({r.reason})" for r in P.itertuples()) + ".")
+
+
+def one_rupee(E) -> pd.Series:
+    """What one rupee became since the start: money added later is no profit. Older databases have no `unit`."""
+    return E.unit if "unit" in E and E.unit.notna().all() else E.equity / E.equity.iloc[0]
+
+
+NEW_MONEY = "A stock the system picks is always bought: when the money runs out, new money goes in. That isn't counted as profit."
+
+
+def money_line(E) -> str:
+    """Money put in and the profit on it."""
+    put, days_ = E.added.iloc[-1], int((E.added.diff() > 1).sum())
+    start, now = E.equity.iloc[0], E.equity.iloc[-1]
+    return (f"Money put in: {inr(put)} ({inr(start)} at the start, {inr(put - start)} added on {days_} days). Worth now: {inr(now)}. Profit: {inr(now - put, True)}.")
+
+
 def momgold_portfolio():
     """Paper portfolio page: the system that is not CAN SLIM, half momentum stocks and half gold (canslim/momgold.py)."""
     from canslim import momgold as mg
@@ -314,7 +381,7 @@ def momgold_portfolio():
         return
     e1 = E.iloc[-1]
     st.caption("Not CAN SLIM. Half in the 20 strongest of the 300 most traded stocks, half in gold (GOLDBEES). Checked once a month.")
-    performance(E.merge(q("SELECT date, equity AS main FROM paper_equity"), on="date", how="left").ffill(), "Momentum + gold",
+    performance(E.merge(q("SELECT * FROM paper_equity").pipe(lambda m: pd.DataFrame({"date": m.date, "main": m.unit if "unit" in m and m.unit.notna().all() else m.equity})), on="date", how="left").ffill(), "Momentum + gold",
                 "CAN SLIM (main)")
     T = q("SELECT * FROM momgold_trades")
     op, cl = T[T.status == "open"].copy(), T[T.status == "closed"].copy()
@@ -361,23 +428,25 @@ def gapgold_portfolio():
         return
     e1 = E.iloc[-1]
     st.caption("Our 10-stock system. Slots it leaves empty go to stocks that jumped on their results, and spare cash sits in gold (GOLDBEES).")
-    performance(E.merge(q("SELECT date, equity AS main FROM paper_equity"), on="date", how="left"), "Picks + gap-ups + gold", "Our system")
+    A = q("SELECT * FROM paper_equity ORDER BY date")
+    performance(E.merge(A.assign(main=one_rupee(A) * 1e6)[["date", "main"]], on="date", how="left"), "Picks + gap-ups + gold", "Our system", added=e1.get("added"))
+    st.caption("From the scan of 24 December 2026: " + NEW_MONEY[0].lower() + NEW_MONEY[1:])
     T = q("SELECT * FROM gapgold_trades")
     op, cl = T[T.status == "open"].copy(), T[T.status == "closed"].copy()
     by = T.groupby("bought_as").pnl.sum()
     keep = has_table("gapkeep_equity") and len(EK := q("SELECT * FROM gapkeep_equity ORDER BY date")) > 0
     if keep:
         k1, TK, PK = EK.iloc[-1], q("SELECT * FROM gapkeep_trades"), q("SELECT * FROM gapkeep_pending")
-        put, bk = E.equity.iloc[0], TK.groupby("bought_as").pnl.sum()
+        put, bk = e1.get("added", E.equity.iloc[0]), TK.groupby("bought_as").pnl.sum()
         gold = lambda value, put_in, t_: inr(value - put_in - t_.pnl.sum(), True)
         rows = {"Value now": (inr(e1.equity), inr(k1.equity)), "Money put in": (inr(put), inr(k1.added)),
                 "Profit": (inr(e1.equity - put, True), inr(k1.equity - k1.added, True)),
-                "Return since the start": (pct(e1.equity / put - 1), pct(k1.unit - 1)),
+                "Return since the start": (pct(one_rupee(E).iloc[-1] - 1), pct(k1.unit - 1)),
                 "Profit on CAN SLIM stocks": (inr(by.get("CAN SLIM", 0), True), inr(bk.get("CAN SLIM", 0), True)),
                 "Profit on gap-ups": (inr(by.get("gap-up", 0), True), inr(bk.get("gap-up", 0), True)),
                 "Profit on gold": (gold(e1.equity, put, T), gold(k1.equity, k1.added, TK)),
                 "Stocks held (gap-ups)": (f"{e1.n_pos} ({e1.n_gap})", f"{k1.n_pos} ({k1.n_gap})"),
-                "Backtest since 2016, a year": ("+35.8%", "+32.1%"), "Backtest, worst fall": ("-27.6%", "-28.5%")}
+                "Backtest since 2016, a year": ("+35.7%", "+32.1%"), "Backtest, worst fall": ("-21.3%", "-28.5%")}
         st.subheader("Sell a gap-up to make room, or keep it?")
         st.table(pd.DataFrame(rows, index=["Make room (our rule)", "Keep it, add money (your version)"]).T)
         st.caption("Your version buys the CAN SLIM stock with new money and sells a gap-up only by its own rules. Added money isn't counted as profit.")
@@ -385,12 +454,11 @@ def gapgold_portfolio():
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("Profit on CAN SLIM stocks", inr(by.get("CAN SLIM", 0), True))
         m2.metric("Profit on gap-ups", inr(by.get("gap-up", 0), True))
-        m3.metric("Profit on gold", inr(e1.equity - E.equity.iloc[0] - T.pnl.sum(), True))
+        m3.metric("Profit on gold", inr(e1.equity - e1.get("added", E.equity.iloc[0]) - T.pnl.sum(), True))
         m4.metric("In gold now", inr(e1.gold), f"{e1.gold / e1.equity:.0%} of the portfolio", delta_color="off", delta_arrow="off")
     st.caption(f"Since {E.date.iloc[0]}. Built on 23 Dec 2026, so everything up to 22 Dec was worked out afterwards.")
     P = q("SELECT * FROM gapgold_pending")
-    if len(P):
-        st.info("At the next open: " + "; ".join(f"{r.side.lower()} {r.symbol} ({r.reason})" for r in P.itertuples()) + ".")
+    next_trades(P)
     if keep and len(PK):
         st.info("Your version, at the next open: " + "; ".join(f"{r.side.lower()} {r.symbol} ({r.reason})" for r in PK.itertuples()) + ".")
     stale = op[op.price_date < e1.date]
@@ -424,59 +492,297 @@ def gapgold_portfolio():
                     "- Gap-up: opened 3%+ up and closed 7%+ up on 3x volume right after results. Sold after a close 8% below the buy price "
                     "or 25% below its high.\n"
                     "- Gold is sold when a stock needs the money.\n"
-                    "- Backtest, 2016 to 18 Dec 2026: 35.8% a year, worst fall -27.6% (our system: 20.4% and -26.1%). Estimated after tax: 29.1% "
-                    "against 16.6%. These years were used for many tests and delisted stocks are missing, so expect less.")
+                    "- Backtest, 2016 to 23 Dec 2026: 35.7% a year, worst fall -21.3% (our system: 19.5% and -22.4%). "
+                    "Over those 11 years, Rs 10 lakh needed another Rs 20 lakh of new money. Estimated after tax: about 29%. These years were used for many tests, so expect less.")
 
 
-def goldslice_portfolio():
-    """Paper portfolio page: 80% in picks + gap-ups + gold, 20% always in gold (canslim/goldslice.py)."""
-    if not has_table("goldslice_equity") or (E := q("SELECT * FROM goldslice_equity ORDER BY date")).empty:
+def thisyear_portfolio():
+    """Paper portfolio page: our system as if started with Rs 10 lakh on 1 January 2026 (canslim/thisyear.py)."""
+    if not has_table("thisyear_equity") or (E := q("SELECT * FROM thisyear_equity ORDER BY date")).empty:
         st.info("Not built yet. It's built by the daily run.")
         return
-    S = q("SELECT date, equity AS main, gold AS spare FROM gapgold_equity")
-    E = E.merge(S, on="date", how="left")
     e0, e1 = E.iloc[0], E.iloc[-1]
-    st.caption("80% follows Our picks + gap-ups + gold: the same stocks, bought and sold on the same days. The other 20% always stays in gold "
-               "(GOLDBEES). It's meant to make the falls smaller.")
-    performance(E, "80% system + 20% gold", "System alone", short="this one")
-    k = e1.system / e1.main                               # size of the system part against the system's own portfolio
-    paid = q("SELECT COALESCE(SUM(amount), 0) x FROM goldslice_moves").x.iloc[0]
-    in_gold, gain = e1.gold + e1.spare * k, e1.gold - paid
-    fall = lambda x: pct((x / x.cummax() - 1).min())
-    rows = {"Value now": (inr(e1.main), inr(e1.equity)), "Profit": (inr(e1.main - e0.main, True), inr(e1.equity - e0.equity, True)),
-            "Return since the start": (pct(e1.main / e0.main - 1), pct(e1.equity / e0.equity - 1)),
-            "Worst fall so far": (fall(E.main), fall(E.equity)),
-            "In gold now": (f"{abs(e1.spare) / e1.main:.0%}", f"{in_gold / e1.equity:.0%}"),
-            "Backtest since 2016, a year": ("+35.8%", "+32.9%"), "Backtest, worst fall": ("-27.6%", "-19.8%")}
-    st.subheader("What the 20% in gold changes")
-    st.table(pd.DataFrame(rows, index=["System alone", "80% system + 20% gold"]).T)
-    st.caption(f"Since {e0.date}, data to {e1.date}. Profit so far: system part {inr(e1.equity - e0.equity - gain, True)}, fixed gold "
-               f"{inr(gain, True)}. Built on 23 Dec 2026, so everything up to 22 Dec was worked out afterwards.")
-    P, R_ = q("SELECT * FROM gapgold_pending WHERE signal_date=?", [e1.date]), q("SELECT to_gold FROM goldslice_pending")
-    todo = [f"{r.side.lower()} {r.symbol} ({r.reason})" for r in P.itertuples()]
-    if len(R_) and e1.cash == 0:
-        x = R_.to_gold.iloc[0]
-        todo.append(f"yearly reset, move {inr(abs(x))} from {'the stocks into gold' if x > 0 else 'gold into the stocks'}")
-    if todo:
-        st.info("At the next open: " + "; ".join(todo) + ".")
-    op = q("SELECT * FROM gapgold_trades WHERE status='open'")
-    op["value"] = (op.value * k).round(0)
+    st.caption(f"Our 10-stock system, started with Rs 10,00,000 in cash on 1 January 2026. Data to {e1.date}. Every buy and sale is at the next "
+               "morning's open, after 0.3% cost, before tax. " + NEW_MONEY)
+    performance(E, "Our system", added=e1.get("added"))
+    if "added" in E:
+        st.caption(money_line(E))
+    U = one_rupee(E)
+    T = q("SELECT * FROM thisyear_trades")
+    op, cl = T[T.status == "open"].copy(), T[T.status == "closed"].copy()
+    by = T.groupby("symbol").agg(trades=("pnl", "size"), pnl=("pnl", "sum")).sort_values("pnl", ascending=False).reset_index()
+    a, b, c3, d4 = st.columns(4)
+    a.metric("Worst fall on the way", pct((U / U.cummax() - 1).min()), f"Nifty 500 {pct((E.nifty500 / E.nifty500.cummax() - 1).min())}",
+             delta_color="off", delta_arrow="off")
+    b.metric("Sold at a profit", f"{(cl.pnl > 0).sum()} of {len(cl)}", f"average sale {pct(cl.ret.mean())}" if len(cl) else None, delta_color="off", delta_arrow="off")
+    c3.metric("Profit on stocks sold", inr(cl.pnl.sum(), True))
+    d4.metric("Profit on stocks held", inr(op.pnl.sum(), True))
+    P = q("SELECT * FROM thisyear_pending")
+    next_trades(P)
+
+    st.subheader("Month by month")
+    M = E.assign(equity=U, month=pd.to_datetime(E.date).dt.to_period("M")).groupby("month")[["equity", "nifty500", "nifty50"]].last().pct_change().iloc[1:]
+    M = M.assign(gap=M.equity - M.nifty500)
+    st.table(pd.DataFrame({"Our system": M.equity.map(pct), "Nifty 500": M.nifty500.map(pct), "Nifty 50": M.nifty50.map(pct),
+                           "Ahead of Nifty 500 by": (M.gap * 100).map("{:+.1f} points".format)}).set_axis([m.strftime("%b %Y") for m in M.index]))
+    st.caption(f"Ahead of the Nifty 500 in {(M.gap > 0).sum()} of {len(M)} months. The last month runs to {e1.date}.")
+
+    N, R = st.column_config.NumberColumn, lambda s: st.column_config.NumberColumn(s, format="localized")
     op["weight"] = op.value / e1.equity
-    N = st.column_config.NumberColumn
+    for df_ in (op, cl, by):
+        for k in ("invested", "value", "pnl"):
+            if k in df_:
+                df_[k] = df_[k].round(0)
+    cols = {"entry_date": "bought", "entry": N("bought at", format="%.2f"), "exit_date": "sold", "ret": N("return", format="percent"),
+            "invested": R("invested (Rs)"), "pnl": R("profit (Rs)"), "weight": N("% of portfolio", format="percent"), "why": "note"}
+    st.subheader(f"Stocks held now ({len(op)})")
+    table(op.sort_values("pnl", ascending=False)[["symbol", "entry_date", "entry", "exit", "ret", "pnl", "invested", "value", "weight", "why"]],
+          "t_year_open", hide_index=True, width="stretch", height=35 * (len(op) + 1) + 3,
+          column_config={**cols, "exit": N("price now", format="%.2f"), "value": R("value now (Rs)")})
+    st.subheader(f"Every sale ({len(cl)})")
+    table(cl.sort_values("exit_date", ascending=False)[["symbol", "entry_date", "entry", "exit_date", "exit", "ret", "pnl", "why"]],
+          "t_year_sold", hide_index=True, width="stretch", column_config={**cols, "exit": N("sold at", format="%.2f")})
+    with st.expander(f"Profit by stock ({len(by)})"):
+        top, made = by.iloc[0], T.pnl.sum()
+        st.caption(f"{top.symbol} made {inr(top.pnl)} of the {inr(made, True)} total.")
+        table(by, "t_year_by", hide_index=True, width="stretch", column_config={"pnl": R("profit (Rs)"), "trades": N("times bought")})
+    with st.expander("Where this comes from"):
+        st.markdown("- Same rules as \"Our system (CAN SLIM)\": at most 10 stocks, buys only in a market uptrend, sells after 3 failing evenings in a row or "
+                    "after a close 8% below the buy price.\n"
+                    "- January to September was worked out in December 2026 from each day's prices and the results published by then. From 30 September it uses "
+                    "the app's own scans, and the nightly run adds each new day.\n"
+                    "- It holds different stocks from the portfolio that started on 30 September, because that one began in cash.")
+
+
+def sidebyside_view():
+    """Paper portfolio page: every system from 1 January 2026 with the same money (canslim/sidebyside.py)."""
+    if not has_table("sidebyside") or (L := q("SELECT * FROM sidebyside ORDER BY date")).empty:
+        st.info("Not built yet. It's built by the daily run.")
+        return
+    from canslim.sidebyside import REFS, SYSTEMS
+    W = L.pivot(index="date", columns="name", values="value")
+    SYSTEMS = [n for n in SYSTEMS if n in W]                 # a database from before a system was added
+    last = W.index[-1]
+    st.caption(f"Every system started with Rs 10,00,000 on 1 January 2026. Data to {last}, after costs, before tax. The nightly run adds each new day. "
+               "Up to 23 December 2026 it was worked out afterwards. Some systems' own pages start on 30 September, so their figures differ. " + NEW_MONEY)
+    behind = [n for n in SYSTEMS + REFS if pd.isna(W[n].iloc[-1])]
+    if behind or (dates and last < dates[0]):
+        st.warning(f"Not up to date: {', '.join(behind) or 'all systems'}. Look for \"failed\" in data/daily.log.")
+    W = W.ffill()
+    M = W.assign(month=pd.to_datetime(W.index).to_period("M")).groupby("month").last().pct_change().iloc[1:]
+    back = lambda n: W.iloc[-1] / W.iloc[max(len(W) - 1 - n, 0)] - 1
+    T = pd.DataFrame({"value now": W.iloc[-1].map(inr), "since 1 January": (W.iloc[-1] / W.iloc[0] - 1), "this month": M.iloc[-1], "last 3 months": back(63),
+                      "worst fall": (W / W.cummax() - 1).min()})
+    extra = {}
+    for n, tab, col in (("Our system (CAN SLIM)", "thisyear_equity", "added"), ("Our picks + gap-ups + gold", "newmix_equity", "sys_added"),
+                        ("Strong results jumps first", "strongjump_equity", "added"), ("Sells after 2 failed rules", "holdlonger_equity", "added")):
+        try:
+            extra[n] = q(f"SELECT {col} x FROM {tab} ORDER BY date DESC LIMIT 1").x.iloc[0] - 1e6
+        except Exception:                            # a database from before this table or column existed
+            pass
+    show = lambda t: t.assign(**{c_: t[c_].map(pct) for c_ in t.columns if c_ != "value now"})
+    S_ = show(T.loc[SYSTEMS].sort_values("since 1 January", ascending=False)).rename(columns={"value now": "Rs 10 lakh became"})
+    if extra:
+        S_["new money put in"] = [inr(extra[n]) if n in extra else "none" for n in S_.index]
+    st.table(S_)
+    if "Sells after 2 failed rules" in SYSTEMS:
+        st.caption("Sells after 2 failed rules was added on 24 December, when its good 2026 was already known. From 2016 to 2025 it made less than Our picks + gap-ups + gold.")
+    st.table(show(T.loc[REFS]).rename(columns={"value now": "Rs 10 lakh became"}))
+
+    look = {"Our system (CAN SLIM)": ("Our system", "#257de0"), "Our picks + gap-ups + gold": ("Picks + gap-ups + gold", "#f47230"),      # short name, colour
+            "New mix": ("New mix", "#f2a600"), "Momentum + half gold": ("Momentum + gold", "#ee7fac"),
+            "Strong results jumps first": ("Strong jumps first", "#008a17"), "Sells after 2 failed rules": ("Sells later", "#7a5cd6")}
+    lines = SYSTEMS + ["Nifty 500"]
+    ch = (W[lines] / W[lines].iloc[0] - 1).set_axis(pd.to_datetime(W.index)).rename_axis("date").reset_index().melt("date", var_name="system", value_name="change")
+    color = alt.Color("system:N", title=None, sort=lines, legend=alt.Legend(orient="top", columns=3, labelLimit=260),
+                      scale=alt.Scale(domain=lines, range=[look.get(n, ("", "#8a8a8a"))[1] for n in lines]))
+    near = alt.selection_point(nearest=True, on="pointerover", fields=["date"], empty=False)
+    base = alt.Chart(ch).encode(x=alt.X("date:T", title=None, axis=alt.Axis(format="%b", grid=False)))
+    line_ = base.mark_line(strokeWidth=2).encode(y=alt.Y("change:Q", title="change since 1 January", axis=alt.Axis(format="+.0%")), color=color)
+    rule = alt.Chart(ch).transform_pivot("system", value="change", groupby=["date"]).mark_rule(color="#9c9c9c").encode(
+        x="date:T", opacity=alt.condition(near, alt.value(.6), alt.value(0)),
+        tooltip=[alt.Tooltip("date:T", format="%d %b %Y")] + [alt.Tooltip(f"{n}:Q", format="+.1%") for n in lines]).add_params(near)
+    st.altair_chart((line_ + rule).properties(height=380), width="stretch")
+
+    def by_month(cols, names):
+        t = M[cols].set_axis(names, axis=1)
+        t_ = t.map(pct)
+        t_["led"] = t.idxmax(axis=1)
+        return t_.set_axis([m.strftime("%b %Y") for m in t.index]).iloc[::-1]
+    st.subheader("Where the money went each month")
+    st.table(by_month([SYSTEMS[0], "Gold", "Bitcoin", "Nifty 500"], ["Our stocks", "Gold", "Bitcoin", "Nifty 500"]))
+    st.subheader("Which system led each month")
+    st.table(by_month(SYSTEMS, [look.get(n, (n,))[0] for n in SYSTEMS]))
+    with st.expander("Money rotates. Does following the leader pay?"):
+        st.markdown("Tested on 2016 to 23 December 2026, with stocks (our picks + gap-ups), gold, Bitcoin and the Nasdaq fund:\n"
+                    "- **It does rotate, and leaders often keep leading.** The best of the last 3 months made 5.6% the next month, the other three 2.0% on average. "
+                    "Since 2023 that lead has shrunk to 1.2 points.\n"
+                    "- **Moving everything to the leader fell 70% to 84% on the way.** Most of its gain was Bitcoin before 2023. Without Bitcoin it made less than "
+                    "Our picks + gap-ups + gold.\n"
+                    "- **Switching between these systems made 29.5% to 35.3% a year.** Staying in the new mix made 45.8%, staying in Our picks + gap-ups + gold 35.6%.\n\n"
+                    "So this page shows who leads, but no portfolio chases it. The new mix holds the pieces at the same time instead.")
+
+
+def strongjump_portfolio():
+    """Paper portfolio page: picks + gap-ups + gold, but strong stocks that jump on results get a slot at once (canslim/strongjump.py)."""
+    if not has_table("strongjump_equity") or (E := q("SELECT * FROM strongjump_equity ORDER BY date")).empty:
+        st.info("Not built yet. It's built by the daily run.")
+        return
+    e1 = E.iloc[-1]
+    st.caption(f"Our picks + gap-ups + gold, but a stock that jumps on its results when it is already among the strongest 20% is bought at once. Started with "
+               f"Rs 10,00,000 on 1 January 2026. Data to {e1.date}, after costs, before tax. Up to 23 December 2026 it was worked out afterwards; the nightly run adds each new day. " + NEW_MONEY)
+    if dates and e1.date < dates[0]:
+        st.warning(f"This portfolio stops at {e1.date}, but the latest scan is {dates[0]}. Look for \"strong jumps\" in data/daily.log.")
+    performance(E.merge(q("SELECT date, sys_equity AS main FROM newmix_equity"), on="date", how="left"), "Strong jumps first", "Without this rule", added=e1.get("added"))
+    if "added" in E:
+        st.caption(money_line(E))
+    U = one_rupee(E)
+    T = q("SELECT * FROM strongjump_trades")
+    op, cl, J = T[T.status == "open"].copy(), T[T.status == "closed"].copy(), T[T.bought_as == "strong jump"]
+    next_trades(q("SELECT * FROM strongjump_pending"))
+    a, b, c3, d4 = st.columns(4)
+    a.metric("Worst fall on the way", pct((U / U.cummax() - 1).min()))
+    b.metric("Strong jumps bought", f"{len(J)}", f"{(J.pnl > 0).sum()} at a profit", delta_color="off", delta_arrow="off")
+    c3.metric("Profit on strong jumps", inr(J.pnl.sum(), True))
+    d4.metric("In gold now", inr(e1.gold), f"{e1.gold / e1.equity:.0%} of the portfolio", delta_color="off", delta_arrow="off")
+
+    N, R = st.column_config.NumberColumn, lambda s: st.column_config.NumberColumn(s, format="localized")
+    op["weight"] = op.value / e1.equity
+    for df_ in (op, cl):
+        for x in ("value", "pnl"):
+            df_[x] = df_[x].round(0)
+    cols = {"bought_as": "bought as", "entry_date": "bought", "entry": N("bought at", format="%.2f"), "exit_date": "sold", "ret": N("return", format="percent"),
+            "pnl": R("profit (Rs)"), "weight": N("% of portfolio", format="percent"), "why": "note"}
+    st.subheader(f"Stocks held now ({len(op)})")
+    table(op.sort_values("pnl", ascending=False)[["symbol", "bought_as", "entry_date", "entry", "exit", "ret", "pnl", "value", "weight", "why"]],
+          "t_strongjump_open", hide_index=True, width="stretch", height=35 * (len(op) + 1) + 3,
+          column_config={**cols, "exit": N("price now", format="%.2f"), "value": R("value now (Rs)")})
+    with st.expander(f"Stocks sold ({len(cl)})"):
+        table(cl.sort_values("exit_date", ascending=False)[["symbol", "bought_as", "entry_date", "entry", "exit_date", "exit", "ret", "pnl", "why"]],
+              "t_strongjump_sold", hide_index=True, width="stretch", column_config={**cols, "exit": N("sold at", format="%.2f")})
+    with st.expander("Rules and backtest"):
+        st.markdown("- **Strong jump:** right after results the stock opens 3%+ up, closes 7%+ up and trades 3 times its usual volume, and the evening before it was already "
+                    "among the strongest 20% of liquid stocks.\n"
+                    "- It's bought at the next open. If all 10 slots are full, the holding with the smallest gain is sold for it.\n"
+                    "- After that it is a normal gap-up: sold 8% below the buy price, 25% below its high, or when a CAN SLIM stock needs the slot. Many are sold within days that way.\n"
+                    "- Everything else is as in Our picks + gap-ups + gold.\n"
+                    "- Backtest of this same code, 2016 to 23 Dec 2026: 37.4% a year, worst fall -20.0%. Without this rule: 35.7% and -21.3%. All of the gain is from 2020 on, "
+                    "and it was behind in 2024. Over those 11 years, Rs 10 lakh needed another Rs 20 lakh of new money.")
+
+
+def holdlonger_portfolio():
+    """Paper portfolio page: picks + gap-ups + gold, sold for the rules only after two of them fail (canslim/holdlonger.py)."""
+    if not has_table("holdlonger_equity") or (E := q("SELECT * FROM holdlonger_equity ORDER BY date")).empty:
+        st.info("Not built yet. It's built by the daily run.")
+        return
+    e1 = E.iloc[-1]
+    st.caption(f"Buys the same way as Our picks + gap-ups + gold, but sells a stock for the rules only after it has failed two or more of them for 3 scans in a row. "
+               f"Started with Rs 10,00,000 on 1 January 2026. Data to {e1.date}, after costs, before tax. " + NEW_MONEY)
+    if dates and e1.date < dates[0]:
+        st.warning(f"This portfolio stops at {e1.date}, but the latest scan is {dates[0]}. Look for \"2 failed rules\" in data/daily.log.")
+    performance(E.merge(q("SELECT date, sys_equity AS main FROM newmix_equity"), on="date", how="left"), "Sells later", "Sells after 1 failed rule", added=e1.added, short="this one")
+    st.caption(money_line(E))
+    T = q("SELECT * FROM holdlonger_trades")
+    op, cl = T[T.status == "open"].copy(), T[T.status == "closed"].copy()
+    next_trades(q("SELECT * FROM holdlonger_pending"))
+    now = q("SELECT symbol, n_fail, failed FROM snapshot WHERE date=?", [e1.date])
+    op = op.merge(now, on="symbol", how="left")
+    op["rules failed now"] = ["not scanned" if pd.isna(n) else "none" if n == 0 else f for n, f in zip(op.n_fail, op.failed)]
+    seen = E[E.date <= "2026-12-23"].iloc[-1]
+    a, b, c3, d4 = st.columns(4)
+    a.metric("Worst fall on the way", pct((E.unit / E.unit.cummax() - 1).min()))
+    b.metric("Since 23 December 2026", pct(e1.unit / seen.unit - 1), "the real record", delta_color="off", delta_arrow="off")
+    c3.metric("Held with one failed rule", f"{int((op.n_fail == 1).sum())} of {len(op)}")
+    d4.metric("In gold now", inr(e1.gold), f"{e1.gold / e1.equity:.0%} of the portfolio", delta_color="off", delta_arrow="off")
+
+    N, R = st.column_config.NumberColumn, lambda s: st.column_config.NumberColumn(s, format="localized")
+    op["weight"] = op.value / e1.equity
+    for df_ in (op, cl):
+        for x in ("value", "pnl"):
+            df_[x] = df_[x].round(0)
+    cols = {"bought_as": "bought as", "entry_date": "bought", "entry": N("bought at", format="%.2f"), "exit_date": "sold", "ret": N("return", format="percent"),
+            "pnl": R("profit (Rs)"), "weight": N("% of portfolio", format="percent"), "why": "note", "rules failed now": st.column_config.TextColumn(width="medium")}
+    st.subheader(f"Stocks held now ({len(op)})")
+    table(op.sort_values("pnl", ascending=False)[["symbol", "rules failed now", "entry_date", "entry", "exit", "ret", "pnl", "value", "weight", "bought_as", "why"]],
+          "t_holdlonger_open", hide_index=True, width="stretch", height=35 * (len(op) + 1) + 3,
+          column_config={**cols, "exit": N("price now", format="%.2f"), "value": R("value now (Rs)")})
+    with st.expander(f"Stocks sold ({len(cl)})"):
+        table(cl.sort_values("exit_date", ascending=False)[["symbol", "bought_as", "entry_date", "entry", "exit_date", "exit", "ret", "pnl", "why"]],
+              "t_holdlonger_sold", hide_index=True, width="stretch", column_config={**cols, "exit": N("sold at", format="%.2f")})
+    with st.expander("Rules and backtest"):
+        st.markdown("- Buys only stocks that pass all 8 rules, and results gap-ups. At most 10 stocks, 3 per industry. Spare money sits in gold.\n"
+                    "- A stock that fails one rule is kept. After 3 scans in a row with two or more failed rules it is sold at the next open.\n"
+                    "- The other sell rules are unchanged: 8% below the buy price, and for gap-ups also 25% below their high.\n"
+                    "- Backtest with this same code, 2016 to the end of 2025: 32.7% a year, worst fall -25.0%. Selling after one failed rule: 33.9% and -19.4%. "
+                    "It was behind in every year from 2022 to 2025.\n"
+                    "- Up to 23 December 2026 the figures were worked out afterwards. About Rs 1.9 lakh of its Rs 2.7 lakh lead by then came from holding on to SBC and RPEL.")
+
+
+def newmix_portfolio():
+    """Paper portfolio page: our stock system, gold futures on top, Bitcoin while it is rising (canslim/newmix.py)."""
+    if not has_table("newmix_equity") or (E := q("SELECT * FROM newmix_equity ORDER BY date")).empty:
+        st.info("Not built yet. It's built by the daily run.")
+        return
+    e0, e1 = E.iloc[0], E.iloc[-1]
+    st.caption(f"Started with Rs 10,00,000 on 1 January 2026. Data to {e1.date}, after costs, before tax. "
+               "Everything up to 23 December 2026 was worked out afterwards; the nightly run adds each new day.")
+    if dates and e1.date < dates[0]:
+        st.warning(f"This portfolio stops at {e1.date}, but the latest scan is {dates[0]}. Look for \"new mix\" in data/daily.log.")
+    if (old := (pd.Timestamp(e1.date) - pd.Timestamp(e1.btc_date)).days - 1) > 0:
+        st.warning(f"The Bitcoin price is {old} days old. The next nightly run fills it in.")
+    performance(E.assign(main=E.sys_equity), "New mix", "Stocks part alone")
+
+    held, k = e1.btc > 0, e1.system / e1.get("sys_value", e1.sys_equity)       # k: size of the stock part against the stock system's own portfolio
+    P = q("SELECT what FROM newmix_pending")
+    if len(P):
+        st.info("To do next: " + "; ".join(P.what) + ".")
+    st.subheader("Where the money is now")
+    where = [("Our picks + gap-ups + gold", "70%", e1.system, f"{int(e1.n_pos)} stocks" + (f", {inr(e1.sys_gold * k)} in gold" if e1.sys_gold * k > 1000 else "")),
+             ("Bitcoin part", "20%", e1.btc + e1.waiting, "in Bitcoin" if held else "in a liquid fund, waiting"),
+             ("Margin for the gold futures", "10%", e1.margin, "in a liquid fund")]
+    st.table(pd.DataFrame([{"part": a, "target": b, "now": f"{v / e1.equity:.0%}", "value": inr(v), "held as": h} for a, b, v, h in where]).set_index("part"))
+    st.caption(f"On top: gold futures worth {inr(e1.gold_fut)} ({e1.gold_fut / e1.equity:.0%} of the portfolio, target 50%). Bitcoin is at {inr(e1.btc_price)}, "
+               f"{'above' if e1.btc_price > e1.btc_avg else 'below'} its 100-day average of {inr(e1.btc_avg)}, so it is {'held' if e1.btc_price > e1.btc_avg else 'not held'}.")
+
+    T = q("SELECT * FROM newmix_trades")
+    op, cl = T[T.status == "open"].copy(), T[T.status == "closed"].copy()
+    fall = lambda s: pct((s / s.cummax() - 1).min())
+    a, b, c3 = st.columns(3)
+    a.metric("Worst fall on the way", fall(E.equity), f"stocks part alone {fall(E.sys_equity)}", delta_color="off", delta_arrow="off")
+    b.metric("Nifty 500, worst fall", fall(E.nifty500))
+    c3.metric("Stocks sold at a profit", f"{(cl.pnl > 0).sum()} of {len(cl)}")
+
+    N, R = st.column_config.NumberColumn, lambda s: st.column_config.NumberColumn(s, format="localized")
+    for df_ in (op, cl):
+        for x in ("value", "pnl"):
+            df_[x] = (df_[x] * k).round(0)
+    op["weight"] = op.value / e1.equity
+    cols = {"bought_as": "bought as", "entry_date": "bought", "entry": N("bought at", format="%.2f"), "exit_date": "sold", "ret": N("return", format="percent"),
+            "weight": N("% of portfolio", format="percent"), "why": "note"}
     st.subheader(f"Stocks held now ({len(op)})")
     table(op.sort_values("ret", ascending=False)[["symbol", "bought_as", "entry_date", "entry", "exit", "ret", "value", "weight", "why"]],
-          "t_goldslice_open", hide_index=True, width="stretch", height=35 * (len(op) + 1) + 3,
-          column_config={"bought_as": "bought as", "entry_date": "bought", "entry": N("bought at", format="%.2f"), "exit": N("price now", format="%.2f"),
-                         "ret": N("return", format="percent"), "value": N("value now (Rs)", format="localized"),
-                         "weight": N("% of portfolio", format="percent"), "why": "note"})
-    st.caption("Stocks sold are the same as in Our picks + gap-ups + gold.")
+          "t_newmix_open", hide_index=True, width="stretch", height=35 * (len(op) + 1) + 3,
+          column_config={**cols, "exit": N("price now", format="%.2f"), "value": R("value now (Rs)")})
+
+    st.subheader("Month by month")
+    M = E.assign(month=pd.to_datetime(E.date).dt.to_period("M")).groupby("month")[["equity", "sys_equity", "nifty500"]].last().pct_change().iloc[1:]
+    st.table(pd.DataFrame({"New mix": M.equity.map(pct), "Stocks part alone": M.sys_equity.map(pct), "Nifty 500": M.nifty500.map(pct)}).set_axis([m.strftime("%b %Y") for m in M.index]))
+    V = q("SELECT * FROM newmix_moves ORDER BY date DESC")
+    with st.expander(f"Bitcoin trades and monthly resets ({len(V)})"):
+        table(V.assign(amount=V.amount.round(0), price=V.price.round(0)), "t_newmix_moves", hide_index=True, width="stretch",
+              column_config={"what": "what", "amount": R("Rs (minus = taken out)"), "price": R("Bitcoin price (Rs)")})
+    with st.expander(f"Every stock sale ({len(cl)})"):
+        table(cl.sort_values("exit_date", ascending=False)[["symbol", "bought_as", "entry_date", "entry", "exit_date", "exit", "ret", "why"]],
+              "t_newmix_sold", hide_index=True, width="stretch", column_config={**cols, "exit": N("sold at", format="%.2f")})
     with st.expander("Rules and backtest"):
-        st.markdown("- The split is set back to 80 / 20 once a year: decided after the first scan of the year, done at the next open. In between it "
-                    f"drifts (now {1 - e1.gold / e1.equity:.0%} / {e1.gold / e1.equity:.0%}; 11% to 29% in gold in the backtest).\n"
-                    "- The fixed gold isn't sold when a stock needs money. The system part's own spare cash also sits in gold, as in its own view.\n"
-                    "- Backtest, 2016 to 18 Dec 2026: 32.9% a year, worst fall -19.8% (system alone: 35.8% and -27.6%).\n"
-                    "- The worst fall was in 2022, a year in which gold rose. If gold and stocks fall together, this won't help.\n"
-                    "- These years were used for many tests and delisted stocks are missing, so expect less.")
+        st.markdown("- **70%** follows Our picks + gap-ups + gold, started in cash on 1 January.\n"
+                    "- **20%** is in Bitcoin while its last daily close is above its 100-day average. It's checked after every scan and traded at the next "
+                    "5:30 am close, 0.5% a trade. Otherwise it waits in a liquid fund.\n"
+                    "- **10%** is margin in a liquid fund, for gold futures worth 50% of the portfolio. Futures are counted as the gold fund's move less 7% a year.\n"
+                    "- Everything is set back to these sizes once a month, or when the margin falls under 10% of the gold position. The liquid fund earns 5% a year.\n"
+                    "- Backtest of this same code, 2016 to 23 Dec 2026: 45.5% a year, worst fall -24.2% (stocks part alone: 35.7% and -21.3%). After tax about 36%.\n"
+                    "- Bitcoin rose about 110 times in those years. If it makes only a quarter of its average gain, the backtest gives 37.6%; if gold futures also earn "
+                    "only their cost, 31.6%.")
 
 
 # ------------------------------------------------------------------ Today
@@ -500,6 +806,10 @@ if page == "Today":
             st.write("Nothing to buy or sell.")
         for r in P.itertuples():
             st.markdown(f"- **{r.side.title()} {r.symbol}** ({r.reason})")
+        if has_table("wholelist_pending"):
+            more = q("SELECT side, symbol FROM wholelist_pending WHERE symbol NOT IN (SELECT symbol FROM paper_pending)")
+            if len(more):
+                st.caption("Only without the 10-stock limit: " + ", ".join(f"{r.side.lower()} {r.symbol}" for r in more.itertuples()) + ".")
 
     cs = q("SELECT rank, symbol, close, rs, industry FROM picks WHERE date=? AND list='canslim' ORDER BY rank", [d])
     prev = q("SELECT MAX(date) d FROM picks WHERE list='canslim' AND date<?", [d]).d.iloc[0]
@@ -517,6 +827,19 @@ if page == "Today":
                          "brief": st.column_config.TextColumn("brief", help="suggested conviction; the full brief is on the Stock page")})
     if dropped := sorted(before - set(cs.symbol)):
         chips(dropped, "c_dropped", f"Dropped off since {prev}")
+
+    one = one_rule_away(d)
+    with st.expander(f"Fails one rule ({len(one)}), for your own judgement"):
+        st.caption("These pass 7 of the 8 rules. The system doesn't buy them. Buying them all automatically did worse: 22.7% a year instead of 35.8%, worst fall -42.5% instead of -27.6%. "
+                   "Which rule is missed matters: over the next 6 months, stocks that missed only ROE did 8.2 points better than the average stock. "
+                   "Those that missed only the strongest-20% rule did 2.0 points worse, and those too far below their high 4.1 points worse.")
+        pick = st.pills("Rule it fails", one.fails.value_counts().index.tolist(), key="one_rule", format_func=lambda x: f"{x} ({int((one.fails == x).sum())})") if len(one) else None
+        N = st.column_config.NumberColumn
+        table(one[one.fails == pick] if pick else one, f"t_one_{pick}", hide_index=True, width="stretch",
+              column_config={"now": st.column_config.TextColumn("it has"), "needs": st.column_config.TextColumn("the rule needs"), "close": N("price", format="%.2f"),
+                             "rs": N("RS", format="%.0f", help="strength against all other stocks, 0 to 99"), "from_high": N("below its high", format="percent"),
+                             "np_yoy": N("quarterly profit growth", format="%.0f%%"), "sales_yoy": N("sales growth", format="%.0f%%"),
+                             "ttm_cagr3": N("3-year profit growth", format="%.0f%%"), "roe": N("ROE", format="%.1f%%"), "days": N("scans in a row", help="how many scans in a row it has failed exactly one rule")})
 
     if d == dates[0]:                                # the watching table holds the latest scan only
         W = q("SELECT status, symbol, source, left_date, left_price, close, since_left, rs, failed FROM watching ORDER BY CASE status "
@@ -538,13 +861,21 @@ if page == "Today":
 elif page == "Paper portfolio":
     from canslim import paper
     st.title("Paper portfolio")
-    view = st.radio("Portfolio", ["Our system (CAN SLIM)", "Our picks + gap-ups + gold", "80% system + 20% gold", "Momentum + half gold"], horizontal=True,
+    view = st.radio("Portfolio", ["All side by side", "This year, from 1 January", "New mix (stocks, gold, Bitcoin)", "Our system (CAN SLIM)", "Our picks + gap-ups + gold", "Strong results jumps first", "Sells after 2 failed rules", "Momentum + half gold"], horizontal=True,
                     label_visibility="collapsed", key="paper_view")
     if view != "Our system (CAN SLIM)":
-        if "gap-ups" in view:
+        if "side by side" in view:
+            sidebyside_view()
+        elif "This year" in view:
+            thisyear_portfolio()
+        elif "New mix" in view:
+            newmix_portfolio()
+        elif "gap-ups" in view:
             gapgold_portfolio()
-        elif "20% gold" in view:
-            goldslice_portfolio()
+        elif "jumps first" in view:
+            strongjump_portfolio()
+        elif "2 failed" in view:
+            holdlonger_portfolio()
         else:
             momgold_portfolio()
         st.stop()
@@ -553,31 +884,55 @@ elif page == "Paper portfolio":
         st.info("No paper history yet. It's built by the daily run.")
         st.stop()
     e0, e1 = E.iloc[0], E.iloc[-1]
-    performance(E, "System")
-    st.caption(f"Since {e0.date}. Market now: {e1.market.replace('_', ' ').lower()}.")
+
+    def trades(kind):
+        """(open, closed) with money per trade, same arithmetic as paper.simulate: the slot money buys shares*entry after
+        0.3% cost, a sale returns shares*exit less 0.3%. Open positions are valued at the close (no sale cost yet)."""
+        T = q(f"SELECT * FROM {kind}_trades")
+        T["invested"] = T.shares * T.entry / (1 - paper.COST)
+        o, c_ = T[T.status == "open"].copy(), T[T.status == "closed"].copy()
+        o["value"] = o.shares * o.exit
+        o["pnl"] = o.value - o.invested
+        c_["proceeds"] = c_.shares * c_.exit * (1 - paper.COST)
+        c_["pnl"] = c_.proceeds - c_.invested
+        return o, c_
+    op, cl = trades("paper")
     pend = q("SELECT * FROM paper_pending")
-    if len(pend):
-        st.info("At the next open: " + "; ".join(f"{r.side.lower()} {r.symbol} ({r.reason})" for r in pend.itertuples()) + ".")
-    T = q("SELECT * FROM paper_trades")
-    # Money per trade, same arithmetic as paper.run: the slot money buys shares*entry after 0.3% cost,
-    # a sale returns shares*exit less 0.3%. Open positions are valued at the close (no sale cost yet).
-    T["invested"] = T.shares * T.entry / (1 - paper.COST)
-    op = T[T.status == "open"].copy()
-    cl = T[T.status == "closed"].copy()
-    op["value"] = op.shares * op.exit
-    op["pnl"] = op.value - op.invested
-    cl["proceeds"] = cl.shares * cl.exit * (1 - paper.COST)
-    cl["pnl"] = cl.proceeds - cl.invested
-    unreal, real = op.pnl.sum(), cl.pnl.sum()
+    both = has_table("wholelist_equity") and len(EW := q("SELECT * FROM wholelist_equity ORDER BY date")) > 0
+    performance(E.merge(EW[["date", "unit"]].rename(columns={"unit": "main"}), on="date", how="left") if both else E,
+                "10 stocks", "Whole list", added=e1.get("added"))
+    st.caption(f"Since {e0.date}. Market now: {e1.market.replace('_', ' ').lower()}.")
+    if both:
+        w1, (opw, clw), pw = EW.iloc[-1], trades("wholelist"), q("SELECT * FROM wholelist_pending")
+        rows = {"Value now": (inr(e1.equity), inr(w1.equity)), "Money put in": (inr(e1.added), inr(w1.added)),
+                "Profit": (inr(e1.equity - e1.added, True), inr(w1.equity - w1.added, True)),
+                "Return since the start": (pct(e1.unit - 1), pct(w1.unit - 1)),
+                "Profit on stocks held": (inr(op.pnl.sum(), True), inr(opw.pnl.sum(), True)),
+                "Profit on stocks sold": (inr(cl.pnl.sum(), True), inr(clw.pnl.sum(), True)),
+                "Cash": (inr(e1.cash), inr(w1.cash)), "Stocks held": (str(len(op)), str(len(opw))),
+                "Backtest since 2016, a year": ("+19.5%", "+16.8%"), "Backtest, worst fall": ("-22.4%", "-24.9%")}
+        st.subheader("With and without the 10-stock limit")
+        st.table(pd.DataFrame(rows, index=["At most 10 stocks (our system)", "Every stock on the list"]).T)
+        st.caption("Both start on the first scan. The second one buys every listed stock and puts in more money when it needs to; that money "
+                   "isn't counted as profit. It was worked out afterwards from the stored lists. These few weeks say little; the backtest covers 11 years.")
+        new = pw[~pw.symbol.isin(pend.symbol)]
+    act = [f"{r.side.lower()} {r.symbol} ({r.reason})" for r in pend.itertuples()]
+    if both and len(new):
+        act.append("only without the limit: " + ", ".join(f"{r.side.lower()} {r.symbol}" for r in new.itertuples()))
+    if act:
+        st.info("At the next open: " + "; ".join(act) + ".")
+    op["version"] = "both" if both else "10 stocks"
+    n10 = len(op)
+    if both:
+        op.loc[~op.symbol.isin(opw.symbol), "version"] = "10 stocks only"
+        extra_rows = opw[~opw.symbol.isin(op.symbol)].assign(version="extra")
+        wait_rows = pw[(pw.side == "BUY") & ~pw.symbol.isin(set(op.symbol) | set(extra_rows.symbol) | set(pend.symbol))]
+        wait_rows = wait_rows[["symbol"]].assign(version="extra, buying")
+        op = pd.concat([x for x in (op, extra_rows, wait_rows) if len(x)], ignore_index=True)
     for df_ in (op, cl):                             # whole rupees; "localized" shows Indian grouping (1,00,000)
         for col in ("invested", "value", "proceeds", "pnl"):
             if col in df_:
                 df_[col] = df_[col].round(0)
-    st.subheader("Money")
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Open profit (stocks held now)", inr(unreal, True))
-    m2.metric("Booked profit (stocks sold)", inr(real, True))
-    m3.metric("Cash", inr(e1.cash), f"{e1.cash / e1.equity:.0%} of the portfolio", delta_color="off", delta_arrow="off")
     money = {"invested": st.column_config.NumberColumn("invested (Rs)", format="localized"),
              "value": st.column_config.NumberColumn("value now (Rs)", format="localized"),
              "proceeds": st.column_config.NumberColumn("sold for (Rs)", format="localized"),
@@ -587,28 +942,18 @@ elif page == "Paper portfolio":
              "return": st.column_config.NumberColumn(format="percent"),
              "ret": st.column_config.NumberColumn("return", format="percent"),
              "rs": st.column_config.NumberColumn(format="%.0f")}
-    st.subheader(f"Open positions ({len(op)})")
+    st.subheader(f"Stocks ({n10} in the 10-stock version, {len(op) - n10} more without the limit)")
     if len(op):
         snap = q("SELECT symbol, rs, sys_rank, n_fail, failed FROM snapshot WHERE date=?", [e1.date])
         op = op.merge(snap, on="symbol", how="left")
-        op["weight"] = op.value / e1.equity
-        top = q("SELECT symbol FROM picks WHERE list='canslim' AND date=? ORDER BY rank", [e1.date]).symbol.tolist()
-        moving = set(pend.symbol)                    # already named in the next-open line
-        extra = op[~op.symbol.isin(top)]
-        line = f"{len(op) - len(extra)} of {len(op)} are in today's top {len(top)}."
-        extra, wait = extra[~extra.symbol.isin(moving)], [s for s in top if s not in set(op.symbol) | moving]
-        if len(extra):
-            line += " Kept although outside it, because no sell rule has fired: " + ", ".join(
-                f"{r.symbol} (rank {int(r.sys_rank)})" if pd.notna(r.sys_rank) else f"{r.symbol} (no rank today)"
-                for r in extra.itertuples()) + "."
-        if wait:
-            line += " On the list but not held: " + ", ".join(wait) + (
-                "; every slot is full, so a new stock is bought only after one is sold." if len(op) >= paper.N else ".")
-        st.caption(line)
+        op["weight"] = op.value / [w1.equity if v.startswith("extra") else e1.equity for v in op.version]
+        top = set(q("SELECT symbol FROM picks WHERE list='canslim' AND date=?", [e1.date]).symbol)
+        op["on the list"] = ["yes" if s in top else "no" for s in op.symbol]
+        st.caption("Extra = only in the version without the 10-stock limit. For the others, the money shown is the 10-stock version's. Not on the list any more = kept because no sell rule has fired.")
         table(op.sort_values("pnl", ascending=False)[
-                  ["symbol", "entry_date", "shares", "entry", "exit", "invested", "value", "pnl", "ret", "weight",
+                  ["symbol", "version", "on the list", "entry_date", "shares", "entry", "exit", "invested", "value", "pnl", "ret", "weight",
                    "rs", "sys_rank", "failed"]].rename(columns={"exit": "close", "ret": "return", "sys_rank": "rank today"}), "t_open",
-              hide_index=True, width="stretch", column_config=money)
+              hide_index=True, width="stretch", height=35 * (len(op) + 1) + 3, column_config=money)
     else:
         st.write("None. In cash.")
     with st.expander(f"Closed trades ({len(cl)})"):
@@ -616,13 +961,15 @@ elif page == "Paper portfolio":
             a, b, c3 = st.columns(3)
             a.metric("Win rate", f"{(cl.ret > 0).mean():.0%}")
             b.metric("Average trade", pct(cl.ret.mean()))
-            c3.metric("Booked profit", inr(real, True))
+            c3.metric("Booked profit", inr(cl.pnl.sum(), True))
             table(cl[["symbol", "entry_date", "entry", "exit_date", "exit", "shares", "invested", "proceeds", "pnl",
                       "ret", "why"]].sort_values("exit_date", ascending=False), "t_cl", hide_index=True, width="stretch",
                   column_config=money)
     with st.expander("The rules it follows"):
-        st.markdown("- Holds up to 10 stocks from the daily list, in equal amounts. Started with Rs 10 lakh.\n"
-                    "- Buys only in a market uptrend, at the next open.\n"
+        st.markdown("- Our system holds at most 10 stocks, best rank first. The other version buys every stock on the list.\n"
+                    "- From the scan of 24 December 2026, a picked stock is always bought: when the money runs out, new money goes in and isn't counted as profit.\n"
+                    "- Both buy at the next open, only in a market uptrend.\n"
+                    "- A stock that leaves the list is kept until a sell rule fires.\n"
                     "- Sells after 3 failing scans in a row (a rule failed, or rank below 30), or at once after a close 8% below the buy price.\n"
                     "- Profit is after 0.3% cost on every buy and sale. Scans before 8 Dec 2026 were recalculated after data fixes.")
 
@@ -661,6 +1008,22 @@ elif page == "On the move":
         V = V[V.np_yoy >= .25]
     if calm:
         V = V[V.ext < .30]
+    if has_table("jumps"):
+        days = q("SELECT DISTINCT date FROM snapshot WHERE date<=? ORDER BY date DESC LIMIT 5", [d]).date.tolist()
+        J = q("SELECT j.date, j.symbol, j.day_gain, j.volume_x, j.from_high, j.close, j.industry, s.rs, s.close AS now, s.n_fail, s.failed "
+              "FROM jumps j LEFT JOIN snapshot s ON s.symbol=j.symbol AND s.date=? WHERE j.date BETWEEN ? AND ? "
+              "ORDER BY j.date DESC, j.volume_x DESC", [d, days[-1], d])
+        J["since"] = J.now / J.close - 1
+        J["rules"] = ["no profit data" if pd.isna(n) else "passes all" if n == 0 else f"fails {int(n)}: {f}" for n, f in zip(J.n_fail, J.failed)]
+        J["news"] = "https://www.screener.in/company/" + J.symbol + "/#documents"
+        st.subheader(f"Jumped on heavy volume, last 5 sessions ({len(J)})")
+        st.caption("Up 5%+ on 3x normal volume, above a rising 200-day average. Something happened: read the news. Buying them all "
+                   "did no better than other rising stocks in the test.")
+        table(J[["date", "symbol", "day_gain", "volume_x", "since", "from_high", "rs", "news", "industry", "rules"]], "t_jumps", hide_index=True,
+              width="stretch", column_config={"day_gain": N("rise that day", format="percent"), "volume_x": N("volume", format="%.1fx"),
+                                              "since": N("since then", format="percent"), "from_high": N("below 52-week high", format="percent"),
+                                              "rs": N("RS", format="%.0f"), "news": st.column_config.LinkColumn(display_text="open"),
+                                              "rules": "system's rules"})
     new = V[V.is_new == 1]
     st.subheader(f"New this week ({len(new)})")
     table(new[cols], "t_mov_new", hide_index=True, width="stretch", column_config=conf)
@@ -763,17 +1126,33 @@ elif page == "Sectors":
     a.metric("Strong now (top 20%)", int((rad.Strength >= 80).sum()))
     b.metric("Dropped out, last 13 weeks", int((rad.Status == "Dropped out").sum()))
     c_.metric("Groups ranked", len(rad))
+    st.subheader("Strongest stocks in the strongest sectors")
+    lead = sector_leaders(d)
+    st.dataframe(lead, hide_index=True, width="stretch", height=35 * (len(lead) + 1) + 3,
+                 column_config={"strength": st.column_config.NumberColumn(format="%.0f"), "weeks": st.column_config.NumberColumn("weeks in the top fifth")})
+    st.caption("The number after each stock is its RS: its strength against all other stocks, 0 to 99.")
+
+    st.subheader("Rank the stocks in a sector")
+    g = st.selectbox("Sector, strongest first", rad.Group.tolist(), format_func=lambda x: f"{x} ({rad.set_index('Group').Strength[x]:.0f})")
+    mem = sector_ranking(d, g)
+    N = st.column_config.NumberColumn
+    table(mem, "t_sector_mem", hide_index=True, width="stretch",
+          column_config={"rank": N("rank", width=50), "symbol": st.column_config.TextColumn(width=115), "rules": st.column_config.TextColumn(width=150), "rs": N("RS", format="%.0f", help="strength against all other stocks, 0 to 99"), "m1": N("1 month", format="percent"), "m3": N("3 months", format="percent"),
+                         "from_high": N("below its high", format="percent"), "np_yoy": N("profit growth", format="%.0f%%", help="latest quarter against a year ago"), "sales_yoy": N("sales growth", format="%.0f%%"), "roe": N("ROE", format="%.1f%%"),
+                         "held": st.column_config.TextColumn("held", help="in our paper portfolio")})
+    none = int(q("SELECT COUNT(*) n FROM snapshot WHERE date=(SELECT MAX(date) FROM snapshot WHERE date<=?) AND industry IS NULL", [d]).n.iloc[0])
+    st.caption(f"{len(mem)} stocks, strongest first. Click one for its chart." + (f" {none} scanned stocks have no sector recorded, so they're missing here." if none else ""))
+
+    st.subheader("All sectors")
     show = st.multiselect("Status", ["Leading", "New leader", "Dropped out", "Weak", ""],
                           default=["Leading", "New leader", "Dropped out"])
-    st.dataframe(rad[rad.Status.isin(show)], use_container_width=True, hide_index=True)
-    g = st.selectbox("Stocks in group", rad.Group.tolist())
-    mem = q("SELECT symbol, rs, sys_rank, n_fail FROM snapshot WHERE date=(SELECT MAX(date) FROM snapshot WHERE date<=?) "
-            "AND industry=? ORDER BY rs DESC", [d, g])
-    table(mem, "t_sector_mem", use_container_width=True, hide_index=True)
+    st.dataframe(rad[rad.Status.isin(show)], width="stretch", hide_index=True)
 
     with st.expander("How much this has helped"):
         st.markdown("Tested on 2016-26: the top fifth beat the bottom fifth by about 4% over the next 3 months. A group usually stays in "
-                    "the top fifth for about 2 months. Groups that drop out lagged the market by 1-5% over the next 3 to 12 months.")
+                    "the top fifth for about 2 months. Groups that drop out lagged the market by 1-5% over the next 3 to 12 months.\n\n"
+                    "Buying the strongest stocks only from the strongest third of sectors made 32.6% a year on 2016-26, against 29.2% from all sectors. "
+                    "On 2006-15 it did worse: 17.5% against 22.9%. So the ranking is for looking, and no system buys because of it.")
 
 # ------------------------------------------------------------------ Other frameworks
 elif page == "Other frameworks":

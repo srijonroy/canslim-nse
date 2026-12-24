@@ -1,0 +1,29 @@
+results filings 121782, matched to a stock 98%
+upgrades: 645 events, 100% matched to a stock, 397 liquid enough
+insider: 2348 events, 98% matched to a stock, 1299 liquid enough
+R1 upgrades                         13.3%  worst  -43.7  ratio 0.31 | 2016   6.8  2020  29.5  2023   8.2
+   biggest winners: INOXWIND 2023 +373%, GPIL 2020 +328%, TATAPOWER 2020 +327%, ESCORTS 2016 +296%, DWARKESH 2016 +292%, PCBL 2016 +284%, CGPOWER 2021 +276%, MASTEK 2020 +179%
+   without its 5 best stocks         8.2%  worst  -41.4  ratio 0.20 | 2016   2.6  2020  21.7  2023   4.0
+   without its 10 best stocks        4.8%  worst  -41.5  ratio 0.12 | 2016   0.8  2020  10.4  2023   4.6
+   double cost                      12.8%  worst  -44.1  ratio 0.29 | 2016   6.3  2020  29.0  2023   7.7
+   a day late                       13.2%  worst  -44.1  ratio 0.30 | 2016   5.7  2020  29.7  2023   8.9
+   a week late                      11.9%  worst  -42.8  ratio 0.28 | 2016   3.5  2020  27.2  2023   9.3
+   held 6 months                    10.2%  worst  -27.8  ratio 0.37 | 2016   5.7  2020  18.7  2023   8.3
+   held 18 months                   17.9%  worst  -39.8  ratio 0.45 | 2016  11.8  2020  32.9  2023  13.2
+   half the slots                   17.5%  worst  -44.2  ratio 0.40 | 2016  10.3  2020  33.0  2023  13.9
+   twice the slots                   9.1%  worst  -29.5  ratio 0.31 | 2016   5.6  2020  17.1  2023   6.3
+   delisted = 0                     13.3%  worst  -43.7  ratio 0.31 | 2016   6.8  2020  29.5  2023   8.2
+I1 insider buys                     19.1%  worst  -58.9  ratio 0.33 | 2016   6.9  2020  32.5  2023  22.6
+   biggest winners: DHANI 2017 +630%, STLTECH 2025 +629%, KPITTECH 2020 +387%, DEEPAKNTR 2020 +358%, SURYAROSNI 2020 +299%, VAIBHAVGBL 2020 +290%, APARINDS 2022 +269%, WELSPUNLIV 2020 +257%
+   without its 5 best stocks        15.2%  worst  -59.8  ratio 0.25 | 2016   3.0  2020  29.6  2023  18.0
+   without its 10 best stocks       13.9%  worst  -59.7  ratio 0.23 | 2016   2.0  2020  24.3  2023  19.1
+   double cost                      18.5%  worst  -59.4  ratio 0.31 | 2016   6.3  2020  31.7  2023  21.9
+   a day late                       18.4%  worst  -57.4  ratio 0.32 | 2016   7.3  2020  27.8  2023  23.4
+   a week late                      16.1%  worst  -58.5  ratio 0.28 | 2016   8.9  2020  22.6  2023  18.9
+   held 6 months                    14.5%  worst  -62.1  ratio 0.23 | 2016   6.8  2020  23.1  2023  16.1
+   held 18 months                   21.6%  worst  -64.6  ratio 0.33 | 2016   7.2  2020  40.9  2023  23.4
+   half the slots                   21.7%  worst  -55.8  ratio 0.39 | 2016   9.1  2020  37.5  2023  23.3
+   twice the slots                  17.2%  worst  -56.1  ratio 0.31 | 2016   8.0  2020  31.3  2023  16.6
+   delisted = 0                     17.9%  worst  -59.6  ratio 0.30 | 2016   5.9  2020  29.9  2023  22.1
+R1 without 2022's upgrades:
+   R1                               12.5%  worst  -43.7  ratio 0.29 | 2016   6.8  2020  24.5  2023   9.4

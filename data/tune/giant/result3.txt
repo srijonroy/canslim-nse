@@ -1,0 +1,23 @@
+groups with >= 3 members, median per month end: 30
+CHOOSE 2016 to 1 Oct 2026
+Nifty 500 + dividends               13.0%  worst  -38.2  ratio 0.34 | 2016  11.4  2020  17.6  2023  11.0
+G0L                                 29.2%  worst  -44.0  ratio 0.66 | 2016  14.4  2020  45.9  2023  33.7
+S1                                  32.6%  worst  -44.3  ratio 0.74 | 2016  17.2  2020  45.1  2023  40.7
+S2                                  26.8%  worst  -47.6  ratio 0.56 | 2016  12.4  2020  32.2  2023  39.1
+qualify: ['S1']
+chosen: S1
+
+CHECK ONCE 2006-2015 (labelled stocks only: flatters both)
+Nifty 500 + dividends               12.0%  worst  -63.8  ratio 0.19 | 2006  49.5  2008  -9.2  2010   4.1  2013  13.5
+G0L                                 22.9%  worst  -74.6  ratio 0.31 | 2006  92.7  2008 -26.3  2010  17.4  2013  33.2
+S1                                  17.5%  worst  -74.9  ratio 0.23 | 2006  82.2  2008 -29.7  2010  10.6  2013  30.2
+G0L double cost                     21.4%  worst  -74.8  ratio 0.29 | 2006  90.3  2008 -27.2  2010  16.1  2013  31.8
+S1 double cost                      16.2%  worst  -75.1  ratio 0.22 | 2006  80.9  2008 -30.6  2010   9.6  2013  28.5
+G0L a day late                      23.4%  worst  -74.3  ratio 0.31 | 2006  95.7  2008 -25.3  2010  17.1  2013  32.7
+S1 a day late                       17.1%  worst  -74.4  ratio 0.23 | 2006  78.6  2008 -27.9  2010  10.2  2013  28.2
+BAR: FAILED
+
+afterthought: half in gold, 2016-26
+G0L + half gold                     24.4%  worst  -22.2  ratio 1.10 | 2016  13.8  2020  28.7  2023  33.0
+S1 + half gold                      25.9%  worst  -22.3  ratio 1.16 | 2016  15.2  2020  28.4  2023  36.2
+S2 + half gold                      23.2%  worst  -22.8  ratio 1.02 | 2016  12.8  2020  22.5  2023  35.7

@@ -1,0 +1,12 @@
+results filings 121782, matched to a stock 98%
+upgrades: 645 events, 100% matched to a stock, 397 liquid enough
+Nifty 500 + dividends               13.0%  worst  -38.2  ratio 0.34 | 2016  11.4  2020  17.6  2023  11.0
+k1: 359 events, 94% matched to a stock, 98 liquid enough
+k1                                   3.9%  worst  -24.7  ratio 0.16 | 2016  -0.8  2020  14.1  2023   1.3
+      83 closed trades, won 54%, average 25.3%, median 2.8%, in stocks 21%
+k2: 427 events, 98% matched to a stock, 278 liquid enough
+k2                                   9.4%  worst  -33.2  ratio 0.28 | 2016  -1.1  2020  12.5  2023  18.9
+      209 closed trades, won 58%, average 19.8%, median 6.7%, in stocks 54%
+k3: 1300 events, 96% matched to a stock, 826 liquid enough
+k3                                  13.2%  worst  -60.7  ratio 0.22 | 2016  -1.8  2020  26.3  2023  20.2
+      372 closed trades, won 55%, average 18.4%, median 6.6%, in stocks 90%

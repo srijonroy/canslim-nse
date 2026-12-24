@@ -1,0 +1,46 @@
+gold: two sources differ by more than 0.5% on 0 of 923 days; joined at 2026-10-01
+Nifty 500 + dividends                           13.0% a year, worst  -38.2 | 16-19  11.4 20-22  17.6 23+  11.0
+20 momentum stocks                              26.9% a year, worst  -36.7 | 16-19  11.4 20-22  47.0 23+  29.7
+momentum + gold                                 23.2% a year, worst  -21.3 | 16-19  12.2 20-22  29.1 23+  31.1
+our picks, idle cash 0%, as now                 21.8% a year, worst  -24.1 | 16-19  11.8 20-22  31.0 23+  25.6
+OUR PICKS + IDLE GOLD, as now                   31.5% a year, worst  -20.2 | 16-19  19.0 20-22  35.4 23+  42.6
+   by year {2016: 6, 2017: 81, 2018: -6, 2019: 11, 2020: 50, 2021: 88, 2022: -12, 2023: 60, 2024: 40, 2025: 37, 2026: 39} | in stocks 54%
+our picks, idle cash 0%, bug fixed              17.1% a year, worst  -23.9 | 16-19   8.3 20-22  30.1 23+  16.9
+OUR PICKS + IDLE GOLD, bug fixed                27.4% a year, worst  -20.1 | 16-19  15.8 20-22  34.4 23+  34.6
+   by year {2016: -5, 2017: 74, 2018: -5, 2019: 14, 2020: 50, 2021: 87, 2022: -13, 2023: 63, 2024: 32, 2025: 47, 2026: 1} | in stocks 51%
+   momentum + gold by year {2016: -3, 2017: 39, 2018: 0, 2019: 17, 2020: 53, 2021: 27, 2022: 11, 2023: 45, 2024: 23, 2025: 27, 2026: 22}
+
+ATTACKS on our picks + idle gold, bug fixed (and as now)
+  gold at 8% a year, bug fixed                  22.6% a year, worst  -23.7 | 16-19   9.9 20-22  30.5 23+  30.5
+  double cost, bug fixed                        23.1% a year, worst  -23.2 | 16-19  13.6 20-22  29.8 23+  28.0
+  a day late, bug fixed                         25.7% a year, worst  -21.3 | 16-19  15.7 20-22  35.9 23+  28.5
+  without ['AARTIDRUGS', 'MAZDOCK', 'TATAELXSI', 'BEPL', 'ALKYLAMINE']  17.8% a year, worst  -20.1 | 16-19  10.1 20-22  12.3 23+  31.1
+  gold at 8% a year, as now                     26.8% a year, worst  -22.4 | 16-19  13.3 20-22  31.5 23+  38.6
+  double cost, as now                           27.7% a year, worst  -21.6 | 16-19  16.5 20-22  30.8 23+  37.7
+  a day late, as now                            29.3% a year, worst  -22.7 | 16-19  19.0 20-22  37.2 23+  34.4
+  without ['MAZDOCK', 'CUPID', 'TATAELXSI', 'BEPL', 'ALKYLAMINE']  21.7% a year, worst  -20.0 | 16-19  13.3 20-22  17.8 23+  34.3
+
+IS THE GOLD PART REAL? bug fixed
+  gold traded at the day's close, not the morning  27.1% a year, worst  -21.7 | 16-19  16.1 20-22  35.5 23+  32.5
+  separate sum: stocks + idle share x gold      27.7% a year, worst  -20.8 | 16-19  16.6 20-22  36.1 23+  33.2
+  any 1 year: behind the Nifty 500 in 24%, worst -16%; momentum + gold behind in 28%
+  any 3 years: behind in 3%
+
+WHOSE STOCKS: the stocks part only, same days (days with 20%+ in our stocks), average return x 252
+  as now     all       1982 days: ours 39.7%  momentum 26.9%  Nifty 500 11.2% | ours - momentum t = 1.6
+  as now     2016-19    558 days: ours 27.4%  momentum  5.2%  Nifty 500  0.3% | ours - momentum t = 1.5
+  as now     2020-22    694 days: ours 49.0%  momentum 39.4%  Nifty 500 18.3% | ours - momentum t = 0.7
+  as now     2023+      730 days: ours 40.3%  momentum 31.7%  Nifty 500 12.8% | ours - momentum t = 0.7
+  as now: our system holds 20%+ in stocks on 75% of days
+  bug fixed  all       1914 days: ours 30.0%  momentum 28.9%  Nifty 500 10.8% | ours - momentum t = 0.1
+  bug fixed  2016-19    513 days: ours 14.5%  momentum  8.6%  Nifty 500  0.4% | ours - momentum t = 0.4
+  bug fixed  2020-22    694 days: ours 46.3%  momentum 39.4%  Nifty 500 18.3% | ours - momentum t = 0.5
+  bug fixed  2023+      707 days: ours 25.3%  momentum 33.4%  Nifty 500 11.0% | ours - momentum t = -0.6
+  bug fixed: our system holds 20%+ in stocks on 73% of days
+
+since 30 Sep to 2026-12-18, our picks + idle gold, as now: +0.1%
+since 30 Sep to 2026-12-18, our picks + idle gold, bug fixed: -0.7%
+PAPER, stocks part only:
+  days we held stocks 2026-11-05 to 2026-12-18 {'ours': 6.4, 'momentum': 8.6, 'Nifty500': 5.9}
+  momentum stocks since the start inf%
+our holdings: [('CHENNPETRO', '2026-11-04', 1540.6, 'closed', -6.4), ('SBC', '2026-11-04', 67.8, 'closed', 2.1), ('CUPID', '2026-11-04', 339.7, 'open', 30.4), ('RPEL', '2026-11-04', 1726.0, 'open', 10.6), ('KRISHANA', '2026-11-04', 232.0, 'open', 5.8), ('ACUTAAS', '2026-11-04', 3900.0, 'open', 9.1), ('MCX', '2026-11-04', 3400.0, 'open', 21.8), ('LUMAXTECH', '2026-11-04', 2050.9, 'open', 19.0), ('ENGINERSIN', '2026-11-04', 287.0, 'open', 5.7), ('SKYGOLD', '2026-11-05', 943.8, 'closed', -13.7), ('MANORAMA', '2026-11-09', 1998.7, 'closed', -6.9), ('KALYANKJIL', '2026-11-13', 718.0, 'closed', -10.7), ('MBAPL', '2026-11-19', 192.6, 'open', 1.1), ('MAHABANK', '2026-11-19', 96.0, 'open', -2.1), ('KALYANKJIL', '2026-11-25', 661.2, 'open', 9.8)]

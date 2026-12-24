@@ -1,0 +1,1 @@
+N1 10.0% beats 14 of 100 random runs; median 13.0, 95th 17.7, best 23.2

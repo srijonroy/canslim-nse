@@ -1,0 +1,15 @@
+results filings 121782, matched to a stock 98%
+jumps a year: {2016: 38, 2017: 25, 2018: 29, 2019: 31, 2020: 82, 2021: 64, 2022: 52, 2023: 52, 2024: 59, 2025: 57, 2026: 64}
+Nifty 500 + dividends               13.0%  worst  -38.2  ratio 0.34 | 2016  11.4  2020  17.6  2023  11.0
+Nifty500 Momentum 50 + 1%           17.6%  worst  -38.1  ratio 0.46 | 2016  12.7  2020  26.3  2023  16.3
+Midcap150 Momentum 50 + 0.8%        19.9%  worst  -38.6  ratio 0.52 | 2016  12.7  2020  31.4  2023  18.9
+momentum alone                      26.9%  worst  -36.7  ratio 0.73 | 2016  11.4  2020  47.0  2023  29.7
+momentum + gold (yesterday)         23.2%  worst  -21.3  ratio 1.09 | 2016  12.2  2020  29.1  2023  31.1
+B2 trades 260, won 30%, average 14.8%, median hold 47 sessions, invested 80%
+B1                                  20.9%  worst  -28.8  ratio 0.73 | 2016  11.4  2020  48.0  2023  12.2
+B2                                  16.0%  worst  -30.2  ratio 0.53 | 2016   6.4  2020  33.7  2023  13.3
+B3                                  22.2%  worst  -27.1  ratio 0.82 | 2016  12.4  2020  41.0  2023  18.9
+B4                                  21.8%  worst  -33.1  ratio 0.66 | 2016   9.2  2020  40.7  2023  21.7
+B5                                  21.0%  worst  -21.7  ratio 0.97 | 2016  10.3  2020  31.1  2023  25.1
+  jumps in season, no dates         11.3%  worst  -41.3  ratio 0.27 | 2016   3.0  2020  19.5  2023  13.8
+random stocks on the same days, 15 runs: median 14.4%, range 10.9 to 19.0

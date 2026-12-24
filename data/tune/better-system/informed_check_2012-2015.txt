@@ -1,0 +1,7 @@
+results filings 121782, matched to a stock 98%
+upgrades: 645 events, 100% matched to a stock, 397 liquid enough
+Nifty 500 + dividends               18.4%  worst  -16.2  ratio 1.14 | 2012  18.4  2014  18.4
+momentum + gold                     12.6%  worst  -19.4  ratio 0.65 | 2012  11.0  2014  14.0
+R4                                  20.8%  worst  -20.5  ratio 1.02 | 2012  11.3  2014  30.7
+R4 double cost                      20.2%  worst  -20.7  ratio 0.97 | 2012  10.8  2014  29.9
+R4 a day late                       20.6%  worst  -20.9  ratio 0.98 | 2012  10.7  2014  30.9

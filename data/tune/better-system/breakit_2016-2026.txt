@@ -1,0 +1,47 @@
+results filings 121782, matched to a stock 98%
+zero prices removed (open, close): (np.int64(2670), np.int64(2669))
+Nifty 500 + dividends               13.0%  worst  -38.2  ratio 0.34 | 2016  11.4  2020  17.6  2023  11.0
+Nifty500 Momentum 50 + 1%           17.6%  worst  -38.1  ratio 0.46 | 2016  12.7  2020  26.3  2023  16.3
+Midcap150 Momentum 50 + 0.8%        19.9%  worst  -38.6  ratio 0.52 | 2016  12.7  2020  31.4  2023  18.9
+momentum alone                      26.9%  worst  -36.7  ratio 0.73 | 2016  11.4  2020  47.0  2023  29.7
+momentum + gold (yesterday)         23.2%  worst  -21.3  ratio 1.09 | 2016  12.2  2020  29.1  2023  31.1
+B3 BASE                             22.2%  worst  -27.1  ratio 0.82 | 2016  12.4  2020  41.0  2023  18.9
+  B1                                20.9%  worst  -28.8  ratio 0.73 | 2016  11.4  2020  48.0  2023  12.2
+  B2                                16.0%  worst  -30.2  ratio 0.53 | 2016   6.4  2020  33.7  2023  13.3
+  B4                                21.8%  worst  -33.1  ratio 0.66 | 2016   9.2  2020  40.7  2023  21.7
+  B5                                21.0%  worst  -21.7  ratio 0.97 | 2016  10.3  2020  31.1  2023  25.1
+trades 263 (25 a year), won 30%, average 15.4%, median -8.6%, median hold 47, in stocks 80%
+biggest winners (name, bought, sold, gain, biggest one-day rise while held):
+   PERSISTENT   2020-05-07 2022-05-16   +609%   +14%
+   MASTEK       2020-06-16 2021-11-23   +574%   +14%
+   BSOFT        2020-05-22 2022-02-15   +469%   +15%
+   MINDTREE     2020-04-28 2022-01-28   +301%    +8%
+   APARINDS     2023-02-02 2025-01-29   +265%   +15%
+   COFORGE      2020-05-07 2022-01-28   +226%   +17%
+   CDSL         2020-07-28 2021-08-24   +223%   +18%
+   ABB          2022-05-06 2024-11-18   +205%   +11%
+   DIVISLAB     2018-10-30 2022-01-28   +171%   +12%
+   LTFOODS      2020-06-01 2021-08-12   +144%   +16%
+   TITAN        2017-02-09 2020-03-17   +137%   +19%
+   BIRLACORPN   2020-05-27 2022-02-14   +132%   +12%
+held through a one-day rise over 25% (possible bad data): []
+  without its 5 best stocks         16.8%  worst  -27.1  ratio 0.62 | 2016  12.4  2020  24.6  2023  15.5
+  without its 10 best stocks        16.5%  worst  -27.9  ratio 0.59 | 2016  12.4  2020  20.5  2023  17.7
+  double cost                       21.1%  worst  -28.5  ratio 0.74 | 2016  11.6  2020  39.8  2023  17.6
+  1% a side                         19.9%  worst  -30.4  ratio 0.65 | 2016  10.5  2020  38.2  2023  16.6
+  a day late                        21.9%  worst  -27.1  ratio 0.81 | 2016  13.5  2020  41.1  2023  16.7
+  three days late                   20.5%  worst  -31.7  ratio 0.65 | 2016  12.3  2020  35.9  2023  17.9
+  10 slots                          26.7%  worst  -29.2  ratio 0.92 | 2016  16.1  2020  57.2  2023  17.1
+  15 slots                          23.3%  worst  -27.2  ratio 0.86 | 2016  12.6  2020  47.3  2023  17.6
+  30 slots                          24.0%  worst  -25.1  ratio 0.96 | 2016  12.0  2020  37.6  2023  27.1
+  stop 12%                          22.7%  worst  -26.5  ratio 0.86 | 2016  11.8  2020  43.4  2023  19.6
+  trail 20%                         29.2%  worst  -24.1  ratio 1.21 | 2016  12.3  2020  46.8  2023  35.2
+  trail 30%                         21.2%  worst  -30.4  ratio 0.70 | 2016  12.9  2020  34.8  2023  19.9
+  no waiting after a sale           22.2%  worst  -27.1  ratio 0.82 | 2016  12.4  2020  41.0  2023  18.9
+  delisted = 0                      22.2%  worst  -27.1  ratio 0.82 | 2016  12.4  2020  41.0  2023  18.9
+  jumps in season, no dates         18.5%  worst  -33.9  ratio 0.55 | 2016   8.1  2020  31.0  2023  20.3
+  any jump                          14.8%  worst  -40.9  ratio 0.36 | 2016   4.1  2020  25.1  2023  19.0
+random stocks on the same days + gold, 30 runs: median 19.0%, range 16.0 to 23.7, worst fall median -27.1; B3 beats 24 of 30
+idle gold alone (no stocks)         16.8%  worst  -24.4  ratio 0.69 | 2016  10.9  2020  10.9  2023  28.7
+by year, B3 / momentum+gold / Nifty 500: 2016 +20/-3/+5  2017 +37/+39/+38  2018 -17/+0/-2  2019 +16/+17/+9  2020 +67/+53/+18  2021 +87/+27/+32  2022 -11/+11/+4  2023 +42/+45/+27  2024 +15/+23/+17  2025 +6/+27/+8  2026 +13/+22/-8
+one-year periods behind the Nifty 500: 47%, behind momentum+gold: 65% | monthly correlation with momentum+gold 0.70

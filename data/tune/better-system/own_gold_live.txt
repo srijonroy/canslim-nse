@@ -1,0 +1,4 @@
+LIVE CODE as now     idle cash 0%       to 1 Oct 2026  21.8% a year, worst  -24.1 | to 2026-12-18  22.9%, worst  -24.1 | stocks traded 568, gold trades a year 0
+LIVE CODE as now     idle cash in gold  to 1 Oct 2026  31.6% a year, worst  -20.1 | to 2026-12-18  31.9%, worst  -20.1 | stocks traded 560, gold trades a year 53
+LIVE CODE bug fixed  idle cash 0%       to 1 Oct 2026  17.1% a year, worst  -23.9 | to 2026-12-18  17.7%, worst  -23.9 | stocks traded 566, gold trades a year 0
+LIVE CODE bug fixed  idle cash in gold  to 1 Oct 2026  27.4% a year, worst  -20.1 | to 2026-12-18  27.3%, worst  -20.1 | stocks traded 557, gold trades a year 54

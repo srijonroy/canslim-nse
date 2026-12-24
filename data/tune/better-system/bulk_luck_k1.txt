@@ -1,0 +1,4 @@
+results filings 121782, matched to a stock 98%
+upgrades: 645 events, 100% matched to a stock, 397 liquid enough
+k1: 359 events, 94% matched to a stock, 98 liquid enough
+k1 2016-2026: 3.9% against random similar-sized stocks: median 5.9%, range 3.4 to 9.9, 95th 7.5; beats 8 of 100

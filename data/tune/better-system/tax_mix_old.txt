@@ -1,0 +1,5 @@
+results filings 121782, matched to a stock 98%
+upgrades: 645 events, 100% matched to a stock, 397 liquid enough
+upgrades, idle money in gold     before tax  21.3%  after tax  20.0%  worst fall  -38.5%
+momentum + gold                  before tax  23.2%  after tax  21.3%  worst fall  -21.3%
+half and half                    before tax  22.5%  after tax  20.9%  worst fall  -23.3%

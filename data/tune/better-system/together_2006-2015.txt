@@ -1,0 +1,9 @@
+results filings 121782, matched to a stock 98%
+Nifty 500 + dividends               12.0%  worst  -63.8  ratio 0.19 | 2006  49.5  2008  -9.2  2010  -8.1  2012  18.4
+B3                                  20.0%  worst  -50.1  ratio 0.40 | 2006  41.6  2008  -0.0  2010  -2.3  2012  33.2
+momentum + gold                     15.2%  worst  -47.3  ratio 0.32 | 2006  52.2  2008  -5.9  2010  11.0  2012  12.5
+HALF EACH                           18.0%  worst  -45.0  ratio 0.40 | 2006  47.3  2008  -2.0  2010   4.3  2012  22.7
+  double cost                       16.9%  worst  -45.8  ratio 0.37 | 2006  45.5  2008  -3.4  2010   3.4  2012  22.0
+  a day late                        15.4%  worst  -43.2  ratio 0.36 | 2006  46.6  2008  -3.7  2010  -1.9  2012  20.9
+random stocks instead of jumps, half each, 30 runs: median 15.3%, range 11.4 to 19.8, worst fall median -44.8; jumps beat 25 of 30
+one-year periods behind the Nifty 500: half each 32% | momentum + gold 45% | B3 38%

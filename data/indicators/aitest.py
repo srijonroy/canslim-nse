@@ -1,6 +1,7 @@
 """Port of 'Brooks Regime & Always-In' + range-filter variants, simulated as stop-and-reverse."""
 import sys, numpy as np, pandas as pd
-SP = r"C:\Users\srijo\AppData\Local\Temp\claude\c--Project-asd\d43c9577-eff5-48f9-a030-fdb5ab9a2e8e\scratchpad"
+import os
+SP = os.path.expanduser(r"~\AppData\Local\Temp\claude\c--Project-asd\d43c9577-eff5-48f9-a030-fdb5ab9a2e8e\scratchpad")
 COST = 0.4  # points per trade (round trip), Pepperstone US500 spread seen on chart
 
 def ema(x, n):

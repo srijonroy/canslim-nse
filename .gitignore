@@ -35,3 +35,9 @@ PPT (2).pdf
 
 # local safety copies of the database made before data repairs
 data/backup/
+
+# downloaded rating notices (text and scan pictures, ~730 MB; rebuilt by studies/better_system/rating_pdfs.py)
+data/events/rating_text/
+data/events/rating_scan/
+# NSE delivery files, downloaded again by canslim/studies/delivery/download.py
+data/delivery/

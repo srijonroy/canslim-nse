@@ -90,20 +90,27 @@ def store_signals(c, P, U, rs_ibd, fund: dict, days, found: str | None = None) -
 
 def simulate(passing: dict, market: dict, industry, gaps: dict, opens=next_open, closes=close_on, fund=None,
              give_way: bool = True, add_money: bool = False,
-             sell_on: set | None = None, weekly_stop: bool = False) -> dict:
+             sell_on: set | None = None, weekly_stop: bool = False, strong: set | None = None,
+             top_from: str | None = None, may_hold: dict | None = None) -> dict:
     """passing: {scan date: [symbols that pass every rule, best rank first]}; gaps: {scan date: [gap-ups, best first]}.
     With gaps = {} this is the main portfolio. fund (cashfund.Fund): idle cash sits in it, handled as in cashfund.simulate.
     give_way=False: a gap-up is never sold to make room for a CAN SLIM stock, which then waits for a free slot.
     add_money=True: nobody waits and no gap-up is sold to make room. CAN SLIM stocks have N slots of their own, and new money is put in
     when the cash runs out. eq then has `added` (money put in so far) and `unit` (time-weighted value of one rupee).
     sell_on: scan dates on which a CAN SLIM stock may be sold for failing the rules, at the first failing check (None = daily, after
-    SELL_CONFIRM failing scans). weekly_stop: its 8% stop is checked on those dates only too. Returns eq, trades, buy [(symbol, kind)], sell {symbol: why}."""
+    SELL_CONFIRM failing scans). weekly_stop: its 8% stop is checked on those dates only too.
+    top_from: first scan from which a stock the rules pick is never skipped or cut for lack of money: new money pays the rest of its slot, all other rules stay
+    (user, 2026-12-24). A slot is then a tenth of what the first CAPITAL has become, so added money does not make the next buys bigger. Look at `added` and `unit` then, not at equity.
+    may_hold: {scan date: symbols} a CAN SLIM stock only counts as failing on days it is not in here (canslim/holdlonger.py: fails two or more rules). Buying is unchanged.
+    strong: {(scan date, symbol)} gap-ups that are bought at once, before the list's new stocks and in any market state; if all N slots are
+    taken, the holding with the smallest gain since it was bought is sold for them (canslim/strongjump.py; not for add_money). Returns eq, trades, buy [(symbol, kind)], sell {symbol: why}."""
     cash, pos, buy, sell, prev, last_exit = CAPITAL, {}, [], {}, None, {}
     units, fresh = 0.0, 0.0                              # settled fund units / bought on the last fund trading day
     added, unit, worth = CAPITAL, 1.0, CAPITAL
     eq, trades = [], []
     for k, (d, ok) in enumerate(passing.items()):
         day, flow = pd.Timestamp(d), 0.0
+        top_up = top_from is not None and prev is not None and prev >= top_from
         if prev is not None:
             def fill(s):
                 f = opens(s, prev)
@@ -123,11 +130,14 @@ def simulate(passing: dict, market: dict, industry, gaps: dict, opens=next_open,
             equity = cash + sum(h["shares"] * closes(s, prev) for s, h in pos.items())
             if fund:
                 equity += (units + fresh) * fund.close(prev)
-            slot, free_cash = equity / (max(N, len(pos)) if add_money else N), cash + (units * t[1] * (1 - fund.cost) if t else 0.0)
+            slot = CAPITAL * unit / N if top_up else equity / (max(N, len(pos)) if add_money else N)
+            free_cash = cash + (units * t[1] * (1 - fund.cost) if t else 0.0)
             for s, kind in buy:
                 if s in pos or not (f := fill(s)):
                     continue
-                if add_money and free_cash < slot:           # new money, only as much as is missing
+                if top_up and len(pos) >= N + len(sell):
+                    continue
+                if (add_money or top_up) and free_cash < slot:           # new money, only as much as is missing
                     flow += slot - free_cash
                     cash += slot - free_cash
                     free_cash = slot
@@ -166,9 +176,10 @@ def simulate(passing: dict, market: dict, industry, gaps: dict, opens=next_open,
                 if h["peak"] > h["entry"] and px[s] <= h["peak"] * (1 - TRAIL):
                     sell[s] = f"{TRAIL:.0%} below its high"
             else:
-                h["nfail"] = 0 if rank.get(s, KEEP_RANK + 1) <= KEEP_RANK else h["nfail"] + 1
+                fine = rank.get(s, KEEP_RANK + 1) <= KEEP_RANK if may_hold is None else s in may_hold[d]
+                h["nfail"] = 0 if fine else h["nfail"] + 1
                 if h["nfail"] >= SELL_CONFIRM and sell_on is None:
-                    sell[s] = (f"rank > {KEEP_RANK}" if s in rank else "fails a rule") + f" ({SELL_CONFIRM} scans in a row)"
+                    sell[s] = (f"rank > {KEEP_RANK}" if s in rank else "fails a rule" if may_hold is None else "fails 2 or more rules") + f" ({SELL_CONFIRM} scans in a row)"
                 elif h["nfail"] and sell_on is not None and check:
                     sell[s] = (f"rank > {KEEP_RANK}" if s in rank else "fails a rule") + " (weekly check)"
         kept, groups, want = [s for s in pos if s not in sell], {}, []
@@ -181,20 +192,39 @@ def simulate(passing: dict, market: dict, industry, gaps: dict, opens=next_open,
             g = industry(s, d)
             return bool(g) and groups.get(g, 0) >= MAX_PER_GROUP
         free = N - (sum(pos[s]["kind"] == "CAN SLIM" for s in kept) if add_money else len(kept))
-        if market.get(d) in BUY_STATES:
+        early = []
+        if strong:
             for s in kept:
+                count(s)
+            for s in gaps.get(d, []):
+                if (d, s) not in strong or s in pos or full(s) or k - last_exit.get(s, -999) <= COOL:
+                    continue
+                if free <= 0:
+                    if not kept:
+                        break
+                    w = min(kept, key=lambda x: px[x] / pos[x]["entry"])
+                    sell[w] = "made room for a strong results jump"
+                    kept.remove(w)
+                    groups[industry(w, d)] -= 1
+                    free += 1
+                early.append(s)
+                count(s)
+                free -= 1
+            groups.clear()
+        if market.get(d) in BUY_STATES:
+            for s in kept + early:
                 count(s)
             for s in ok:
                 if len(want) >= N:
                     break
-                if s not in pos and not full(s):
+                if s not in pos and s not in early and not full(s):
                     want.append(s)
                     count(s)
             weakest = sorted((s for s in kept if pos[s]["kind"] == "gap-up"), key=lambda s: px[s] / pos[s]["entry"])
             for s in weakest[:max(len(want) - free, 0)] if give_way and not add_money else []:
                 sell[s] = "gave its slot to a CAN SLIM stock"
                 free += 1
-        buy = [(s, "CAN SLIM") for s in want[:max(free, 0)]]
+        buy = [(s, "gap-up") for s in early] + [(s, "CAN SLIM") for s in want[:max(free, 0)]]
         free = N - len([s for s in pos if s not in sell]) - len(buy)
         groups.clear()
         for s in [s for s in pos if s not in sell] + [s for s, _ in buy]:

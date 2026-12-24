@@ -12,7 +12,7 @@ import sys
 
 import pandas as pd
 
-from canslim import cashfund, daily, data, db, factors, momgold, nolimit, paper, picktrack, sectors
+from canslim import cashfund, daily, data, db, factors, gapfill, holdlonger, momgold, movers, newmix, nolimit, paper, pickgold, picktrack, sectors, sidebyside, strongjump, thisyear, threeway, upgrades
 from canslim.system import market_state
 
 
@@ -71,13 +71,27 @@ def main(a: str, b: str):
         hist = pd.concat([hist[hist.date != d], new])
         print(f"{d:%Y-%m-%d} {state:<18} {len(snap)} stocks, picks: {', '.join(picks) or 'none'}", flush=True)
     hist.sort_values(["date", "rank"]).to_csv(hist_f, index=False)
+    print("on the move:", movers.run(c, P, U, ind))
     print("paper portfolio:", paper.run(c))
+    print("this year's portfolio:", thisyear.run(c))
+    if daily.NEWMIX:
+        print("new mix portfolio:", newmix.run(c))
     if daily.MOMGOLD or daily.EXTRA_PORTFOLIOS:
         print("momentum + gold portfolio:", momgold.run(c, P))
+    if daily.NEWMIX:
+        print("strong jumps portfolio:", strongjump.run(c, P))
+        print("sells after 2 failed rules portfolio:", holdlonger.run(c))
+        print("side by side:", sidebyside.run(c, P))
     if daily.EXTRA_PORTFOLIOS:
         print("picks portfolio:", picktrack.run(c))
         print("experimental portfolios:", nolimit.run(c))
         print("cash-in-fund portfolio:", cashfund.run(c))
+        print("our picks + gold portfolio:", pickgold.run(c))
+        if days:
+            gapfill.store_signals(c, P, U, F["rs_ibd"], fund, days)
+        print("gap-up portfolio:", gapfill.run(c))
+        print("three-way portfolio:", threeway.run(c))
+        print("rating upgrades portfolio:", upgrades.run(c, P))
     c.close()
 
 

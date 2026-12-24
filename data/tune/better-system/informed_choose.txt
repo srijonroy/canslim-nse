@@ -1,0 +1,17 @@
+results filings 121782, matched to a stock 98%
+upgrades: 645 events, 100% matched to a stock, 397 liquid enough
+insider: 2348 events, 98% matched to a stock, 1299 liquid enough
+Nifty 500 + dividends               13.0%  worst  -38.2  ratio 0.34 | 2016  11.4  2020  17.6  2023  11.0
+Midcap150 Momentum 50 + 0.8%        19.9%  worst  -38.6  ratio 0.52 | 2016  12.7  2020  31.4  2023  18.9
+momentum + gold                     23.2%  worst  -21.3  ratio 1.09 | 2016  12.2  2020  29.1  2023  31.1
+R1                                  13.3%  worst  -43.7  ratio 0.31 | 2016   6.8  2020  29.5  2023   8.2
+      132 closed trades, won 56%, average 26.3%, median 6.1%, in stocks 68%
+R2                                  14.5%  worst  -33.1  ratio 0.44 | 2016   9.2  2020  30.0  2023   8.1
+      112 closed trades, won 60%, average 32.9%, median 9.7%, in stocks 57%
+R3                                  21.3%  worst  -38.5  ratio 0.55 | 2016  13.9  2020  39.5  2023  15.9
+      132 closed trades, won 55%, average 25.9%, median 6.0%, in stocks 67%
+R4                                  22.5%  worst  -23.3  ratio 0.97 | 2016  13.3  2020  34.4  2023  23.5
+I1                                  19.1%  worst  -58.9  ratio 0.33 | 2016   6.9  2020  32.5  2023  22.6
+      382 closed trades, won 57%, average 26.8%, median 7.7%, in stocks 92%
+I2                                  18.3%  worst  -50.5  ratio 0.36 | 2016  11.1  2020  27.0  2023  19.1
+      331 closed trades, won 60%, average 27.8%, median 8.5%, in stocks 80%
